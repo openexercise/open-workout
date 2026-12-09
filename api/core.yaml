@@ -720,6 +720,16 @@ components:
           format: date-time
           description: Finish the workout (a live session). Not before it started, nor in the future; POST /v1/workouts/current/sets then starts a new one.
         notes: {type: string}
+        paused_s: {type: integer, minimum: 0, maximum: 86400, description: "Seconds paused between started_at and ended_at (OWS 0.2); no longer than the workout."}
+        totals:
+          type: object
+          additionalProperties: false
+          description: "Replaces what a device reported for the whole session, never a sum of the sets (OWS 0.2). An empty object clears them."
+          properties:
+            duration_s: {type: integer, minimum: 0, maximum: 86400}
+            calories: {type: integer, minimum: 0, maximum: 20000}
+            heart_rate_bpm: {type: integer, minimum: 0, maximum: 300}
+            reported_by: {type: string, maxLength: 500}
     AddSetsRequest:
       type: object
       required: [sets]
@@ -757,6 +767,8 @@ components:
         distance_m: {type: number, minimum: 0}
         calories: {type: integer, minimum: 0, maximum: 20000}
         heart_rate_bpm: {type: integer, minimum: 0, maximum: 300}
+        steps: {type: integer, minimum: 0, maximum: 200000, description: "Steps taken during the set, never a day's total (OWS 0.2)."}
+        completed_at: {type: string, format: date-time, description: "When the set was done (OWS 0.2); not in the future."}
         warmup: {type: boolean}
     UndoRequest:
       type: object

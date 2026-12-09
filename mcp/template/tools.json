@@ -101,6 +101,10 @@
                   "description": "kilocalories, only as a machine, watch or app reported them",
                   "type": "integer"
                 },
+                "completed_at": {
+                  "description": "when the set was done, RFC 3339 (e.g. 2026-10-28T18:12:00-05:00), only as the user or a device recorded it",
+                  "type": "string"
+                },
                 "distance_m": {
                   "description": "distance in metres, for cardio",
                   "type": "number"
@@ -128,6 +132,10 @@
                 "rpe": {
                   "description": "rate of perceived exertion, 1 to 10",
                   "type": "number"
+                },
+                "steps": {
+                  "description": "steps taken during the set, only as the user or a device recorded them; never a day's total",
+                  "type": "integer"
                 },
                 "unit": {
                   "description": "kg or lb; leave out to use the user's unit",
@@ -581,6 +589,10 @@
                         "description": "kilocalories, only as a machine, watch or app reported them",
                         "type": "integer"
                       },
+                      "completed_at": {
+                        "description": "when the set was done, RFC 3339 (e.g. 2026-10-28T18:12:00-05:00), only as the user or a device recorded it",
+                        "type": "string"
+                      },
                       "distance_m": {
                         "description": "distance in metres, for cardio",
                         "type": "number"
@@ -608,6 +620,10 @@
                       "rpe": {
                         "description": "rate of perceived exertion, 1 to 10",
                         "type": "number"
+                      },
+                      "steps": {
+                        "description": "steps taken during the set, only as the user or a device recorded them; never a day's total",
+                        "type": "integer"
                       },
                       "unit": {
                         "description": "kg or lb; leave out to use the user's unit",
@@ -662,6 +678,29 @@
           },
           "title": {
             "type": "string"
+          },
+          "totals": {
+            "additionalProperties": false,
+            "description": "what a watch or app reported for the whole session, never a sum of the sets",
+            "properties": {
+              "calories": {
+                "description": "kilocalories for the session",
+                "type": "integer"
+              },
+              "duration_s": {
+                "description": "the session's length in seconds, as the device reported it",
+                "type": "integer"
+              },
+              "heart_rate_bpm": {
+                "description": "average heart rate over the session",
+                "type": "integer"
+              },
+              "reported_by": {
+                "description": "the device or app that reported them",
+                "type": "string"
+              }
+            },
+            "type": "object"
           }
         },
         "required": [
@@ -875,6 +914,10 @@
             "description": "set: kilocalories, as a machine or app reported them",
             "type": "integer"
           },
+          "completed_at": {
+            "description": "set: when it was done, RFC 3339",
+            "type": "string"
+          },
           "date": {
             "description": "workout: move it to this day, YYYY-MM-DD",
             "type": "string"
@@ -911,6 +954,10 @@
             "description": "workout or exercise entry: replace the notes",
             "type": "string"
           },
+          "paused_s": {
+            "description": "workout: seconds paused between its start and end",
+            "type": "integer"
+          },
           "remove_load": {
             "description": "set: make it bodyweight",
             "type": "boolean"
@@ -923,9 +970,36 @@
             "description": "set: 1 to 10",
             "type": "number"
           },
+          "steps": {
+            "description": "set: steps taken during it, never a day's total",
+            "type": "integer"
+          },
           "title": {
             "description": "workout: new title",
             "type": "string"
+          },
+          "totals": {
+            "additionalProperties": false,
+            "description": "workout: replace what a watch or app reported for the whole session; an empty object clears them",
+            "properties": {
+              "calories": {
+                "description": "kilocalories for the session",
+                "type": "integer"
+              },
+              "duration_s": {
+                "description": "the session's length in seconds, as the device reported it",
+                "type": "integer"
+              },
+              "heart_rate_bpm": {
+                "description": "average heart rate over the session",
+                "type": "integer"
+              },
+              "reported_by": {
+                "description": "the device or app that reported them",
+                "type": "string"
+              }
+            },
+            "type": "object"
           },
           "unit": {
             "description": "set: kg or lb",
