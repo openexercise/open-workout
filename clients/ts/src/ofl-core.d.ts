@@ -586,7 +586,7 @@ export interface components {
             value: number;
             /** @enum {string} */
             unit: "g" | "kg" | "oz" | "lb" | "ml" | "l" | "fl_oz" | "portion" | "serving";
-            /** @description With unit portion */
+            /** @description With unit portion, the id of one of the food's portions. */
             portion?: string;
         };
         /** @description When a meal logged again was eaten, all optional; today when nothing is given. */
@@ -924,7 +924,7 @@ export interface components {
              * @enum {string}
              */
             meal_type?: "breakfast" | "lunch" | "dinner" | "snack";
-            /** @description At least this much */
+            /** @description At least this much, in the nutrient's unit. */
             min?: number;
             /** @description At most this much. */
             max?: number;
@@ -967,7 +967,7 @@ export interface components {
              * @enum {string}
              */
             meal_type?: "breakfast" | "lunch" | "dinner" | "snack";
-            /** @description At least this much */
+            /** @description At least this much, in the nutrient's unit. */
             min?: number;
             /** @description At most this much. */
             max?: number;
@@ -1045,7 +1045,7 @@ export interface components {
                 totals?: components["schemas"]["MealTotals"];
                 /** @description The day targets that applied. */
                 targets?: components["schemas"]["TargetProgress"][];
-                /** @description The meal targets that applied */
+                /** @description The meal targets that applied, per meal. */
                 meal_targets?: components["schemas"]["TargetProgress"][];
                 /** @description Every target that applied was met; absent when none applied. */
                 is_at_target?: boolean;

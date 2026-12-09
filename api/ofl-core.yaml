@@ -974,7 +974,7 @@ components:
       properties:
         value: {type: number, exclusiveMinimum: 0}
         unit: {type: string, enum: [g, kg, oz, lb, ml, l, fl_oz, portion, serving]}
-        portion: {type: string, description: With unit portion, the id of one of the food's portions.: ''}
+        portion: {type: string, description: "With unit portion, the id of one of the food's portions."}
     LogAgainInput:
       description: When a meal logged again was eaten, all optional; today when nothing is given.
       type: object
@@ -1261,7 +1261,7 @@ components:
         nutrient: {type: string, description: "A nutrient key, as in `FoodNutrients`."}
         per: {type: string, enum: [day, meal], description: "day: the total of the user's local day. meal: each meal on its own."}
         meal_type: {type: string, enum: [breakfast, lunch, dinner, snack], description: "With `per: meal`, only meals of this type; absent means every meal."}
-        min: {type: number, minimum: 0, description: At least this much, in the nutrient's unit.: ''}
+        min: {type: number, minimum: 0, description: "At least this much, in the nutrient's unit."}
         max: {type: number, minimum: 0, description: At most this much.}
         target: {type: number, minimum: 0, description: "About this much. Alone, it's met within `tolerance_percent` either way; with `min` or `max`, those decide."}
         tolerance_percent: {type: number, minimum: 0, maximum: 100, description: "For a lone `target`: how far either side still counts as met; 10 when absent."}
@@ -1285,7 +1285,7 @@ components:
         nutrient: {type: string, description: "A nutrient key, as in `FoodNutrients`."}
         per: {type: string, enum: [day, meal], description: "day: the total of the user's local day. meal: each meal on its own."}
         meal_type: {type: string, enum: [breakfast, lunch, dinner, snack], description: "With `per: meal`, only meals of this type; absent means every meal."}
-        min: {type: number, minimum: 0, description: At least this much, in the nutrient's unit.: ''}
+        min: {type: number, minimum: 0, description: "At least this much, in the nutrient's unit."}
         max: {type: number, minimum: 0, description: At most this much.}
         target: {type: number, minimum: 0, description: "About this much. Alone, it's met within `tolerance_percent` either way; with `min` or `max`, those decide."}
         tolerance_percent: {type: number, minimum: 0, maximum: 100, description: "For a lone `target`: how far either side still counts as met; 10 when absent."}
@@ -1351,7 +1351,7 @@ components:
               meal_count: {type: integer, minimum: 0}
               totals: {$ref: "#/components/schemas/MealTotals", description: Absent with no meals or when calm_mode is true.}
               targets: {type: array, items: {$ref: "#/components/schemas/TargetProgress"}, description: The day targets that applied.}
-              meal_targets: {type: array, items: {$ref: "#/components/schemas/TargetProgress"}, description: The meal targets that applied, per meal.: ''}
+              meal_targets: {type: array, items: {$ref: "#/components/schemas/TargetProgress"}, description: "The meal targets that applied, per meal."}
               is_at_target: {type: boolean, description: Every target that applied was met; absent when none applied.}
               is_underway: {type: boolean, description: "The day isn't over (today, in the user's timezone): its totals are lower bounds."}
         targets:

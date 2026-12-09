@@ -493,6 +493,15 @@ export interface components {
              */
             ended_at?: string;
             notes?: string;
+            /** @description Seconds paused between started_at and ended_at (OWS 0.2); no longer than the workout. */
+            paused_s?: number;
+            /** @description Replaces what a device reported for the whole session, never a sum of the sets (OWS 0.2). An empty object clears them. */
+            totals?: {
+                duration_s?: number;
+                calories?: number;
+                heart_rate_bpm?: number;
+                reported_by?: string;
+            };
         };
         AddSetsRequest: {
             /** @description As the user named it. */
@@ -519,6 +528,13 @@ export interface components {
             distance_m?: number;
             calories?: number;
             heart_rate_bpm?: number;
+            /** @description Steps taken during the set, never a day's total (OWS 0.2). */
+            steps?: number;
+            /**
+             * Format: date-time
+             * @description When the set was done (OWS 0.2); not in the future.
+             */
+            completed_at?: string;
             warmup?: boolean;
         };
         UndoRequest: {

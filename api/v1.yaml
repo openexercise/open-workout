@@ -51,6 +51,12 @@ tags:
     description: |
       Lifterclub's AI service for apps. An app calls it with its own token (the client_credentials
       grant, scope `catalogue:match`), for no person: catalogue only, nothing stored.
+  - name: Enrichment
+    description: |
+      Lifterclub's enrichment API: an app sends its users' words or photos with its own token (the
+      client_credentials grant, scopes `enrich:workouts` and `enrich:meals`), for no person, and
+      gets Open Workout and Open Food Log drafts back, with every estimate and warning marked.
+      Nothing is stored but a count of the app's calls. Use needs Lifterclub's API agreement.
 
 paths:
   /v1/me:
@@ -343,6 +349,34 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
         "429": { $ref: "#/components/responses/RateLimited" }
 
+  /v1/feedback:
+    post:
+      operationId: sendFeedback
+      summary: Send feedback
+      description: |
+        What the person tells Lifterclub from an app's Send feedback form: a problem, an idea or
+        anything else, in their own words, read by Lifterclub's administrators. An app may add its
+        version, the page or screen, and the `X-Request-Id` of the last error it saw, so a report
+        can be found in the logs; nothing else. Kept a year, in the person's export, deleted with
+        the account. Any write scope will do. At most 20 a day per account. (Lifterclub's own.)
+      tags: [Profile]
+      security: [{ oauth2: [meals:write] }, { oauth2: [workouts:write] }, { oauth2: [profile:write] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeedbackInput" }
+      responses:
+        "201":
+          description: Sent.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Feedback" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
   /v1/live-activity:
     put:
       operationId: putLiveActivity
@@ -362,7 +396,7 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/LiveActivityRest" }
       responses:
-        "204": { description: Stored, and the push queued for the rest's end. }
+        "204": { description: "Stored, and the push queued for the rest's end." }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -835,6 +869,26 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/PartnerList" }
 
+  /v1/notice:
+    get:
+      operationId: getNotice
+      summary: The notice for everyone, if one is live
+      description: >-
+        Public, with no token and no limit. A notice Lifterclub shows to everyone, such as a breach
+        notice or planned downtime, started and ended by an owner in the console. Apps show it as a
+        banner while it's live, before sign-in too. Cached for a minute.
+      tags: [Partners]
+      security: []
+      responses:
+        "200":
+          description: The live notice, or null when there's none.
+          headers:
+            Cache-Control:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NoticeResponse" }
+
   /v1/match:
     post:
       operationId: matchExercises
@@ -872,6 +926,213 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/RateLimited" }
+
+  /v1/match/foods:
+    post:
+      operationId: matchFoods
+      summary: Match food names to the catalogue
+      description: |
+        For an app, with its own token (scope `catalogue:match`), never a person's. Each name is
+        matched the way Lifterclub matches what people log, against the Open Food Catalogue and the
+        hosted branded products only, without any person's own foods or taught phrases. Nothing is
+        stored. A branded product is never a sure match. Part of the enrichment API, so it answers
+        404 where that is switched off.
+      tags: [Matching]
+      security: [{ oauth2: [catalogue:match] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MatchFoodsRequest" }
+      responses:
+        "200":
+          description: One match per name, in the order sent.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [matches]
+                properties:
+                  matches:
+                    type: array
+                    items: { $ref: "#/components/schemas/FoodNameMatch" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /v1/enrich/workout-text:
+    post:
+      operationId: enrichWorkoutText
+      summary: Read a workout sentence into a draft, for an app
+      description: |
+        The enrichment API (Lifterclub's): an app's own token (client_credentials, scope
+        `enrich:workouts`), for no person. The same draft POST /v1/parse gives a person's app, with
+        exercises matched against the shared catalogue alone. Every number comes from the text;
+        `timezone` reads a day the text names (UTC when left out), and `default_unit` is the unit
+        for a load stated without one (marked `unit_assumed`; left out, such a load has no unit).
+        Nothing is stored but a count of the app's calls. Over the app's daily model budget the
+        grammar answers, with `llm_limited` in `warnings`. Answers 404 where the enrichment API is
+        switched off.
+      tags: [Enrichment]
+      security: [{ oauth2: [enrich:workouts] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EnrichTextRequest" }
+      responses:
+        "200":
+          description: The draft.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Draft" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /v1/enrich/routine-text:
+    post:
+      operationId: enrichRoutineText
+      summary: Read a pasted plan into routines, for an app
+      description: |
+        As POST /v1/routines/parse, for an app's own token (scope `enrich:workouts`), for no person:
+        each training day becomes one routine, its numbers targets from the text. Nothing is stored
+        but a count of the app's calls.
+      tags: [Enrichment]
+      security: [{ oauth2: [enrich:workouts] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EnrichTextRequest" }
+      responses:
+        "200":
+          description: The draft.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoutineDraft" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /v1/enrich/meal-text:
+    post:
+      operationId: enrichMealText
+      summary: Read a meal sentence into a draft, for an app
+      description: |
+        As POST /v1/meals/parse with a sentence, for an app's own token (scope `enrich:meals`), for
+        no person: foods match the Open Food Catalogue and hosted products alone. `timezone` reads a
+        day the text names (UTC when left out). `meal` is an Open Food Log meal the app can keep or
+        send on once its user has checked it. Nothing is stored but a count of the app's calls.
+      tags: [Enrichment]
+      security: [{ oauth2: [enrich:meals] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EnrichMealTextRequest" }
+      responses:
+        "200":
+          description: The draft.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MealDraft" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /v1/enrich/meal-photo:
+    post:
+      operationId: enrichMealPhoto
+      summary: Read a meal photo into a draft, for an app
+      description: |
+        As POST /v1/meals/parse with a photo, for an app's own token (scope `enrich:meals`), for no
+        person. Every food and amount the model supplied is an estimate, listed in each item's
+        `read.estimates` and the meal's `estimates`; show the draft to the user before keeping it.
+        The photo is read in memory and dropped: never stored. There's no grammar for photos, so
+        over the app's budget the answer is `rate_limited`.
+      tags: [Enrichment]
+      security: [{ oauth2: [enrich:meals] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/EnrichMealPhotoRequest" }
+            encoding:
+              image: { contentType: "image/jpeg, image/png, image/heic, image/heif, image/webp" }
+      responses:
+        "200":
+          description: The draft.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MealDraft" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422":
+          description: "`photo_unread`: the model couldn't read the photo, or photos are turned off here."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503":
+          description: "`photo_unread`: photos can't be read just now. Try again after `Retry-After` seconds."
+          headers:
+            Retry-After: { schema: { type: integer } }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /v1/enrich/food-label:
+    post:
+      operationId: enrichFoodLabel
+      summary: Read a food label photo into a food draft, for an app
+      description: |
+        As POST /v1/foods/label, for an app's own token (scope `enrich:meals`), for no person: every
+        value in the draft is printed on the label and consistent with the rest of it, and nothing is
+        estimated. The photos are read in memory and dropped.
+      tags: [Enrichment]
+      security: [{ oauth2: [enrich:meals] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/FoodLabelReadRequest" }
+            encoding:
+              image: { contentType: "image/jpeg, image/png, image/heic, image/heif, image/webp" }
+              front: { contentType: "image/jpeg, image/png, image/heic, image/heif, image/webp" }
+      responses:
+        "200":
+          description: The draft.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FoodDraft" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422":
+          description: "`photo_unread`: the model couldn't read the photo, or photos are turned off here."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503":
+          description: "`photo_unread`: photos can't be read just now. Try again after `Retry-After` seconds."
+          headers:
+            Retry-After: { schema: { type: integer } }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
 
   /v1/webhooks:
     get:
@@ -959,7 +1220,7 @@ paths:
         Every workout in the log, newest first, as a file. `json` holds Open Workout Schema workouts,
         and a server may add more of the record beside them (Lifterclub adds the routines, program
         runs, imports, consent history and the workouts the person deleted; the Open Food Log meals,
-        deleted meals and own foods with `meals:read`; and the profile with `profile:read`, so for
+        deleted meals and own foods with `meals:read`; the profile with `profile:read`; and body weights with `body:read`, so for
         the web app the file answers an access request in full. With `meals:read` alone the file
         holds the meals and the consent history, and no workouts). `csv` has one row per set, and
         needs `workouts:read`; free text starting with `=`, `+`, `-` or `@` gets a leading `'`, so spreadsheets
@@ -2100,7 +2361,7 @@ paths:
         after that time, deletes included (with `deleted_at`), oldest change first, 100 at a time, with
         `next_cursor` while there are more. `from` and `to` are ignored.
       tags: [Profile]
-      security: [{ oauth2: [profile:read] }]
+      security: [{ oauth2: [body:read] }]
       parameters:
         - { name: from, in: query, schema: { type: string, format: date } }
         - { name: to, in: query, schema: { type: string, format: date } }
@@ -2131,7 +2392,7 @@ paths:
         deleted here stays deleted (`not_found`). `from_health` marks a weight an app read from Apple
         Health.
       tags: [Profile]
-      security: [{ oauth2: [profile:write] }]
+      security: [{ oauth2: [body:write] }]
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -2166,7 +2427,7 @@ paths:
       summary: Delete every body weight
       description: Removes all of the user's weights. They stay in the export as deleted, as one deleted alone does.
       tags: [Profile]
-      security: [{ oauth2: [profile:write] }]
+      security: [{ oauth2: [body:write] }]
       responses:
         "200":
           description: How many were deleted.
@@ -2189,7 +2450,7 @@ paths:
       summary: Delete a body weight
       description: Restorable for 10 minutes (`POST /v1/body-weights/{id}/restore`).
       tags: [Profile]
-      security: [{ oauth2: [profile:write] }]
+      security: [{ oauth2: [body:write] }]
       responses:
         "204": { description: Deleted. }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -2205,7 +2466,7 @@ paths:
       operationId: restoreBodyWeight
       summary: Restore a deleted body weight
       tags: [Profile]
-      security: [{ oauth2: [profile:write] }]
+      security: [{ oauth2: [body:write] }]
       responses:
         "200":
           description: The weight, back.
@@ -2843,7 +3104,8 @@ components:
         OAuth 2.1 with PKCE (S256). Register at /oauth/register (RFC 7591) or use a client ID
         metadata document. Request tokens for the resource `https://api.lifterclub.com` (RFC 8707).
         A confidential client may also take a token of its own with the client_credentials grant,
-        which carries only `catalogue:match` and acts for no person (`/v1/match`).
+        which carries only app scopes and acts for no person: `catalogue:match` (`/v1/match`,
+        `/v1/match/foods`) and `enrich:workouts`, `enrich:meals` (`/v1/enrich/…`).
       flows:
         authorizationCode:
           authorizationUrl: https://api.lifterclub.com/oauth/authorize
@@ -2854,6 +3116,8 @@ components:
             workouts:write: Add, change and delete workouts
             profile:read: See the profile
             profile:write: Change the profile
+            body:read: See body weights
+            body:write: Log, change and delete body weights
             programs:read: See training programs
             programs:write: Create and change training programs
             meals:read: See meals and the user's own foods
@@ -2861,7 +3125,9 @@ components:
         clientCredentials:
           tokenUrl: https://api.lifterclub.com/oauth/token
           scopes:
-            catalogue:match: "An app's own token, for no person: match exercise names to the catalogue"
+            catalogue:match: "An app's own token, for no person: match exercise and food names to the catalogue"
+            enrich:workouts: "An app's own token, for no person: read workout sentences and plans into drafts"
+            enrich:meals: "An app's own token, for no person: read meal sentences, meal photos and food labels into drafts"
 
   parameters:
     ID:
@@ -3024,9 +3290,33 @@ components:
         label_photos: { type: boolean, description: "This server reads photos of food labels (POST /v1/foods/label). When false, offer typing the label's numbers instead." }
         workouts: { type: boolean, description: "The apps show the workout log here. When false, Lifterclub's own apps hide workouts for a nutrition-first launch; the API still serves them." }
         live_activity_push: { type: boolean, description: "This server pushes the iOS app's Live Activity back to the clock when a rest ends (PUT /v1/live-activity). When false, start the activity without a push token." }
+        enrichment: { type: boolean, description: "Lifterclub's enrichment API and developer page are on here (docs/data-hub.md): show the link to /developer." }
         tracks_weight: { type: boolean, description: "The user turned body weight on. Off by default; while off, hide every weight." }
         weight_consent: { type: boolean, description: "The consent in force names body weight, so a weight will be stored: one from before 2026-11-19 doesn't. Ask before the first weight." }
 
+    FeedbackInput:
+      type: object
+      additionalProperties: false
+      required: [kind, message]
+      properties:
+        kind: { enum: [problem, idea, other] }
+        message: { type: string, minLength: 1, maxLength: 4000, description: "The person's own words." }
+        app_version: { type: string, maxLength: 120, description: "The app's version and build, as the app names it." }
+        page: { type: string, maxLength: 120, description: "The page or screen it was sent from, such as /food." }
+        request_id: { type: string, pattern: "^[0-9a-fA-F-]{8,64}$", description: "The X-Request-Id of the last error the app saw, if any." }
+    Feedback:
+      type: object
+      additionalProperties: false
+      required: [id, kind, message, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { enum: [problem, idea, other] }
+        message: { type: string }
+        client: { type: string, description: "The app it came from (its slug; web for Lifterclub's web app)." }
+        app_version: { type: string }
+        page: { type: string }
+        request_id: { type: string }
+        created_at: { type: string, format: date-time }
     LiveActivityRest:
       type: object
       additionalProperties: false
@@ -3161,6 +3451,22 @@ components:
         last_status: { type: integer, description: "The endpoint's last HTTP status; 0 when it couldn't be reached." }
         consecutive_failures: { type: integer }
         secret: { type: string, description: "Only in the creation response: the key the deliveries are signed with. `OWS-Signature` is `t=<unix seconds>,v1=<hex HMAC-SHA256 of \"<t>.<body>\">`." }
+    NoticeResponse:
+      type: object
+      required: [notice]
+      properties:
+        notice:
+          oneOf:
+            - $ref: "#/components/schemas/Notice"
+            - type: "null"
+    Notice:
+      type: object
+      required: [id, message, url, started_at]
+      properties:
+        id: { type: string, format: uuid }
+        message: { type: string, maxLength: 500, description: "Plain text in English, shown as written." }
+        url: { type: [string, "null"], description: "An https page with more, if any." }
+        started_at: { type: string, format: date-time }
     PartnerList:
       type: object
       required: [partners]
@@ -3472,7 +3778,7 @@ components:
         body_weights:
           x-ows-core: false
           x-ofl-core: false
-          description: "Every body weight, oldest first, deleted ones too (with `deleted_at`), numbers whatever calm mode says; with `profile:read` only. (Lifterclub's own.)"
+          description: "Every body weight, oldest first, deleted ones too (with `deleted_at`), numbers whatever calm mode says; with `body:read` only. (Lifterclub's own.)"
           type: array
           items: { $ref: "#/components/schemas/BodyWeight" }
         ofl_version: { type: string, description: "With `meals:read`: the Open Food Log version the food log's keys (foods, meals, deleted_meals) are written to, 0.4. They make an OFL log too." }
@@ -3508,6 +3814,12 @@ components:
           description: Every import the person ran, newest first, as GET /v1/imports/{id} shows it.
           type: array
           items: { $ref: "#/components/schemas/ImportJob" }
+        feedback:
+          x-ows-core: false
+          x-ofl-core: false
+          description: "Everything the person sent from Send feedback in the last year, oldest first. (Lifterclub's own.)"
+          type: array
+          items: { $ref: "#/components/schemas/Feedback" }
         consents:
           description: Every consent the person gave, oldest first, and when they withdrew it.
           type: array
@@ -3846,6 +4158,53 @@ components:
           maxItems: 50
           items: { type: string, minLength: 1, maxLength: 500 }
           example: ["db bench", "rdl", "flurbo lift"]
+    MatchFoodsRequest:
+      type: object
+      additionalProperties: false
+      required: [names]
+      properties:
+        names:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { type: string, minLength: 1, maxLength: 200 }
+          example: ["oatmeal", "greek yogurt", "chicken caesar salad"]
+    FoodNameMatch:
+      description: A food name as sent, with its match.
+      type: object
+      required: [name, phrase, status, food, method, candidates]
+      properties:
+        name: { type: string }
+        phrase: { type: string }
+        status: { type: string, enum: [catalogue, custom, close, unmatched] }
+        food:
+          oneOf:
+            - { $ref: "#/components/schemas/FoodMatch" }
+            - { type: "null" }
+        method: { type: string, enum: [user_phrase, exact, generic, search, none, saved_meal] }
+        candidates: { type: array, items: { $ref: "#/components/schemas/FoodMatch" } }
+    EnrichTextRequest:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: { type: string, maxLength: 10000, description: "A workout sentence (up to 2000 characters) or a pasted plan." }
+        timezone: { type: string, description: "The IANA zone a day the text names is read in. UTC when left out." }
+        default_unit: { type: string, enum: [kg, lb], description: "The unit for a load stated without one. Left out, such a load has none." }
+    EnrichMealTextRequest:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: { type: string, maxLength: 1000 }
+        timezone: { type: string, description: "The IANA zone a day the text names is read in. UTC when left out." }
+    EnrichMealPhotoRequest:
+      type: object
+      required: [image]
+      properties:
+        image: { type: string, format: binary, description: "The photo: JPEG, PNG, HEIC, HEIF or WebP, up to 8 MB." }
+        text: { type: string, maxLength: 1000, description: "The user's own words about it, if any." }
+        timezone: { type: string, description: "The IANA zone a day the words name is read in. UTC when left out." }
     NameMatch:
       type: object
       required: [name, status, exercise, confidence, candidates]
@@ -3949,7 +4308,7 @@ components:
           properties:
             catalogue: { type: string, description: '"Open Exercise Catalogue".' }
             url: { type: string, description: The record on openexercise.org. }
-            license: { type: string, description: SPDX identifier, such as CC-BY-SA-4.0. }
+            license: { type: string, description: "SPDX identifier, such as CC-BY-SA-4.0." }
             license_url: { type: string }
             authors: { type: string, description: The authors of the sources the record derives from. }
             suggest_url: { type: string, description: "Opens a new Open Exercise issue about this record, its name and link filled in; carries nothing about the user." }
@@ -3984,7 +4343,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         measured_at: { type: string, format: date-time }
-        date: { type: string, format: date, description: The local day it was measured, in `timezone`. }
+        date: { type: string, format: date, description: "The local day it was measured, in `timezone`." }
         timezone: { type: string }
         weight_kg: { type: [number, "null"], description: "Null in calm mode." }
         weight: { type: [number, "null"], description: "In `unit`, the user's units; null in calm mode." }
@@ -4171,7 +4530,7 @@ components:
       properties:
         value: { type: number, exclusiveMinimum: 0 }
         unit: { type: string, enum: [g, kg, oz, lb, ml, l, fl_oz, portion, serving] }
-        portion: { type: string, description: With unit portion, the id of one of the food's portions. }
+        portion: { type: string, description: "With unit portion, the id of one of the food's portions." }
 
     LogAgainInput:
       description: When a meal logged again was eaten, all optional; today when nothing is given.
@@ -4395,7 +4754,7 @@ components:
       properties:
         name: { type: string }
         brand: { type: string }
-        gtin: { type: string, description: The scanned barcode, as 14 digits. }
+        gtin: { type: string, description: "The scanned barcode, as 14 digits." }
         nutrients_per_100g: { $ref: "#/components/schemas/FoodNutrients" }
         nutrients_per_100ml: { $ref: "#/components/schemas/FoodNutrients" }
         label:
@@ -4426,7 +4785,7 @@ components:
       type: object
       required: [text, quantity, unit, measure, calories, notes]
       properties:
-        text: { type: string, description: The food as the person named it, without amounts. }
+        text: { type: string, description: "The food as the person named it, without amounts." }
         quantity: { type: [number, "null"] }
         unit: { type: [string, "null"], enum: [g, kg, oz, lb, ml, l, fl_oz, null] }
         measure: { type: [string, "null"], description: "A household measure: cup, tbsp, slice, bowl…" }
@@ -4652,7 +5011,7 @@ components:
         nutrient: { type: string, description: "A nutrient key, as in `FoodNutrients`." }
         per: { type: string, enum: [day, meal], description: "day: the total of the user's local day. meal: each meal on its own." }
         meal_type: { type: string, enum: [breakfast, lunch, dinner, snack], description: "With `per: meal`, only meals of this type; absent means every meal." }
-        min: { type: number, minimum: 0, description: At least this much, in the nutrient's unit. }
+        min: { type: number, minimum: 0, description: "At least this much, in the nutrient's unit." }
         max: { type: number, minimum: 0, description: At most this much. }
         target: { type: number, minimum: 0, description: "About this much. Alone, it's met within `tolerance_percent` either way; with `min` or `max`, those decide." }
         tolerance_percent: { type: number, minimum: 0, maximum: 100, description: "For a lone `target`: how far either side still counts as met; 10 when absent." }
@@ -4676,7 +5035,7 @@ components:
         nutrient: { type: string, description: "A nutrient key, as in `FoodNutrients`." }
         per: { type: string, enum: [day, meal], description: "day: the total of the user's local day. meal: each meal on its own." }
         meal_type: { type: string, enum: [breakfast, lunch, dinner, snack], description: "With `per: meal`, only meals of this type; absent means every meal." }
-        min: { type: number, minimum: 0, description: At least this much, in the nutrient's unit. }
+        min: { type: number, minimum: 0, description: "At least this much, in the nutrient's unit." }
         max: { type: number, minimum: 0, description: At most this much. }
         target: { type: number, minimum: 0, description: "About this much. Alone, it's met within `tolerance_percent` either way; with `min` or `max`, those decide." }
         tolerance_percent: { type: number, minimum: 0, maximum: 100, description: "For a lone `target`: how far either side still counts as met; 10 when absent." }
@@ -4742,7 +5101,7 @@ components:
               meal_count: { type: integer, minimum: 0 }
               totals: { $ref: "#/components/schemas/MealTotals", description: Absent with no meals or when calm_mode is true. }
               targets: { type: array, items: { $ref: "#/components/schemas/TargetProgress" }, description: The day targets that applied. }
-              meal_targets: { type: array, items: { $ref: "#/components/schemas/TargetProgress" }, description: The meal targets that applied, per meal. }
+              meal_targets: { type: array, items: { $ref: "#/components/schemas/TargetProgress" }, description: "The meal targets that applied, per meal." }
               is_at_target: { type: boolean, description: Every target that applied was met; absent when none applied. }
               is_underway: { type: boolean, description: "The day isn't over (today, in the user's timezone): its totals are lower bounds." }
         targets:
@@ -5167,6 +5526,16 @@ components:
           format: date-time
           description: Finish the workout (a live session). Not before it started, nor in the future; POST /v1/workouts/current/sets then starts a new one.
         notes: { type: string }
+        paused_s: { type: integer, minimum: 0, maximum: 86400, description: "Seconds paused between started_at and ended_at (OWS 0.2); no longer than the workout." }
+        totals:
+          type: object
+          additionalProperties: false
+          description: "Replaces what a device reported for the whole session, never a sum of the sets (OWS 0.2). An empty object clears them."
+          properties:
+            duration_s: { type: integer, minimum: 0, maximum: 86400 }
+            calories: { type: integer, minimum: 0, maximum: 20000 }
+            heart_rate_bpm: { type: integer, minimum: 0, maximum: 300 }
+            reported_by: { type: string, maxLength: 500 }
     AddSetsRequest:
       type: object
       required: [sets]
@@ -5204,6 +5573,8 @@ components:
         distance_m: { type: number, minimum: 0 }
         calories: { type: integer, minimum: 0, maximum: 20000 }
         heart_rate_bpm: { type: integer, minimum: 0, maximum: 300 }
+        steps: { type: integer, minimum: 0, maximum: 200000, description: "Steps taken during the set, never a day's total (OWS 0.2)." }
+        completed_at: { type: string, format: date-time, description: "When the set was done (OWS 0.2); not in the future." }
         warmup: { type: boolean }
     UndoRequest:
       type: object

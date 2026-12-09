@@ -188,6 +188,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send feedback
+         * @description What the person tells Lifterclub from an app's Send feedback form: a problem, an idea or
+         *     anything else, in their own words, read by Lifterclub's administrators. An app may add its
+         *     version, the page or screen, and the `X-Request-Id` of the last error it saw, so a report
+         *     can be found in the logs; nothing else. Kept a year, in the person's export, deleted with
+         *     the account. Any write scope will do. At most 20 a day per account. (Lifterclub's own.)
+         */
+        post: operations["sendFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/live-activity": {
         parameters: {
             query?: never;
@@ -576,6 +600,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The notice for everyone, if one is live
+         * @description Public, with no token and no limit. A notice Lifterclub shows to everyone, such as a breach notice or planned downtime, started and ended by an owner in the console. Apps show it as a banner while it's live, before sign-in too. Cached for a minute.
+         */
+        get: operations["getNotice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/match": {
         parameters: {
             query?: never;
@@ -598,6 +642,148 @@ export interface paths {
          *     `unmatched` has no exercise, and its candidates, if any, are guesses to offer.
          */
         post: operations["matchExercises"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/match/foods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Match food names to the catalogue
+         * @description For an app, with its own token (scope `catalogue:match`), never a person's. Each name is
+         *     matched the way Lifterclub matches what people log, against the Open Food Catalogue and the
+         *     hosted branded products only, without any person's own foods or taught phrases. Nothing is
+         *     stored. A branded product is never a sure match. Part of the enrichment API, so it answers
+         *     404 where that is switched off.
+         */
+        post: operations["matchFoods"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/enrich/workout-text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a workout sentence into a draft, for an app
+         * @description The enrichment API (Lifterclub's): an app's own token (client_credentials, scope
+         *     `enrich:workouts`), for no person. The same draft POST /v1/parse gives a person's app, with
+         *     exercises matched against the shared catalogue alone. Every number comes from the text;
+         *     `timezone` reads a day the text names (UTC when left out), and `default_unit` is the unit
+         *     for a load stated without one (marked `unit_assumed`; left out, such a load has no unit).
+         *     Nothing is stored but a count of the app's calls. Over the app's daily model budget the
+         *     grammar answers, with `llm_limited` in `warnings`. Answers 404 where the enrichment API is
+         *     switched off.
+         */
+        post: operations["enrichWorkoutText"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/enrich/routine-text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a pasted plan into routines, for an app
+         * @description As POST /v1/routines/parse, for an app's own token (scope `enrich:workouts`), for no person:
+         *     each training day becomes one routine, its numbers targets from the text. Nothing is stored
+         *     but a count of the app's calls.
+         */
+        post: operations["enrichRoutineText"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/enrich/meal-text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a meal sentence into a draft, for an app
+         * @description As POST /v1/meals/parse with a sentence, for an app's own token (scope `enrich:meals`), for
+         *     no person: foods match the Open Food Catalogue and hosted products alone. `timezone` reads a
+         *     day the text names (UTC when left out). `meal` is an Open Food Log meal the app can keep or
+         *     send on once its user has checked it. Nothing is stored but a count of the app's calls.
+         */
+        post: operations["enrichMealText"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/enrich/meal-photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a meal photo into a draft, for an app
+         * @description As POST /v1/meals/parse with a photo, for an app's own token (scope `enrich:meals`), for no
+         *     person. Every food and amount the model supplied is an estimate, listed in each item's
+         *     `read.estimates` and the meal's `estimates`; show the draft to the user before keeping it.
+         *     The photo is read in memory and dropped: never stored. There's no grammar for photos, so
+         *     over the app's budget the answer is `rate_limited`.
+         */
+        post: operations["enrichMealPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/enrich/food-label": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a food label photo into a food draft, for an app
+         * @description As POST /v1/foods/label, for an app's own token (scope `enrich:meals`), for no person: every
+         *     value in the draft is printed on the label and consistent with the rest of it, and nothing is
+         *     estimated. The photos are read in memory and dropped.
+         */
+        post: operations["enrichFoodLabel"];
         delete?: never;
         options?: never;
         head?: never;
@@ -657,7 +843,7 @@ export interface paths {
          * @description Every workout in the log, newest first, as a file. `json` holds Open Workout Schema workouts,
          *     and a server may add more of the record beside them (Lifterclub adds the routines, program
          *     runs, imports, consent history and the workouts the person deleted; the Open Food Log meals,
-         *     deleted meals and own foods with `meals:read`; and the profile with `profile:read`, so for
+         *     deleted meals and own foods with `meals:read`; the profile with `profile:read`; and body weights with `body:read`, so for
          *     the web app the file answers an access request in full. With `meals:read` alone the file
          *     holds the meals and the consent history, and no workouts). `csv` has one row per set, and
          *     needs `workouts:read`; free text starting with `=`, `+`, `-` or `@` gets a leading `'`, so spreadsheets
@@ -1869,10 +2055,38 @@ export interface components {
             workouts?: boolean;
             /** @description This server pushes the iOS app's Live Activity back to the clock when a rest ends (PUT /v1/live-activity). When false, start the activity without a push token. */
             live_activity_push?: boolean;
+            /** @description Lifterclub's enrichment API and developer page are on here (docs/data-hub.md): show the link to /developer. */
+            enrichment?: boolean;
             /** @description The user turned body weight on. Off by default; while off, hide every weight. */
             tracks_weight?: boolean;
             /** @description The consent in force names body weight, so a weight will be stored: one from before 2026-11-19 doesn't. Ask before the first weight. */
             weight_consent?: boolean;
+        };
+        FeedbackInput: {
+            /** @enum {unknown} */
+            kind: "problem" | "idea" | "other";
+            /** @description The person's own words. */
+            message: string;
+            /** @description The app's version and build, as the app names it. */
+            app_version?: string;
+            /** @description The page or screen it was sent from, such as /food. */
+            page?: string;
+            /** @description The X-Request-Id of the last error the app saw, if any. */
+            request_id?: string;
+        };
+        Feedback: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {unknown} */
+            kind: "problem" | "idea" | "other";
+            message: string;
+            /** @description The app it came from (its slug; web for Lifterclub's web app). */
+            client?: string;
+            app_version?: string;
+            page?: string;
+            request_id?: string;
+            /** Format: date-time */
+            created_at: string;
         };
         LiveActivityRest: {
             /** @description The Live Activity's push token, lowercase hex. */
@@ -1995,6 +2209,19 @@ export interface components {
             consecutive_failures: number;
             /** @description Only in the creation response: the key the deliveries are signed with. `OWS-Signature` is `t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>">`. */
             secret?: string;
+        };
+        NoticeResponse: {
+            notice: components["schemas"]["Notice"] | null;
+        };
+        Notice: {
+            /** Format: uuid */
+            id: string;
+            /** @description Plain text in English, shown as written. */
+            message: string;
+            /** @description An https page with more, if any. */
+            url: string | null;
+            /** Format: date-time */
+            started_at: string;
         };
         PartnerList: {
             partners: components["schemas"]["Partner"][];
@@ -2219,7 +2446,7 @@ export interface components {
             /** Format: date-time */
             exported_at: string;
             profile?: components["schemas"]["Profile"];
-            /** @description Every body weight, oldest first, deleted ones too (with `deleted_at`), numbers whatever calm mode says; with `profile:read` only. (Lifterclub's own.) */
+            /** @description Every body weight, oldest first, deleted ones too (with `deleted_at`), numbers whatever calm mode says; with `body:read` only. (Lifterclub's own.) */
             body_weights?: components["schemas"]["BodyWeight"][];
             /** @description With `meals:read`: the Open Food Log version the food log's keys (foods, meals, deleted_meals) are written to, 0.4. They make an OFL log too. */
             ofl_version?: string;
@@ -2241,6 +2468,8 @@ export interface components {
             targets?: components["schemas"]["Targets"];
             /** @description Every import the person ran, newest first, as GET /v1/imports/{id} shows it. */
             imports?: components["schemas"]["ImportJob"][];
+            /** @description Everything the person sent from Send feedback in the last year, oldest first. (Lifterclub's own.) */
+            feedback?: components["schemas"]["Feedback"][];
             /** @description Every consent the person gave, oldest first, and when they withdrew it. */
             consents: {
                 /** @enum {string} */
@@ -2531,6 +2760,54 @@ export interface components {
              */
             names: string[];
         };
+        MatchFoodsRequest: {
+            /**
+             * @example [
+             *       "oatmeal",
+             *       "greek yogurt",
+             *       "chicken caesar salad"
+             *     ]
+             */
+            names: string[];
+        };
+        /** @description A food name as sent, with its match. */
+        FoodNameMatch: {
+            name: string;
+            phrase: string;
+            /** @enum {string} */
+            status: "catalogue" | "custom" | "close" | "unmatched";
+            food: components["schemas"]["FoodMatch"] | null;
+            /** @enum {string} */
+            method: "user_phrase" | "exact" | "generic" | "search" | "none" | "saved_meal";
+            candidates: components["schemas"]["FoodMatch"][];
+        };
+        EnrichTextRequest: {
+            /** @description A workout sentence (up to 2000 characters) or a pasted plan. */
+            text: string;
+            /** @description The IANA zone a day the text names is read in. UTC when left out. */
+            timezone?: string;
+            /**
+             * @description The unit for a load stated without one. Left out, such a load has none.
+             * @enum {string}
+             */
+            default_unit?: "kg" | "lb";
+        };
+        EnrichMealTextRequest: {
+            text: string;
+            /** @description The IANA zone a day the text names is read in. UTC when left out. */
+            timezone?: string;
+        };
+        EnrichMealPhotoRequest: {
+            /**
+             * Format: binary
+             * @description The photo: JPEG, PNG, HEIC, HEIF or WebP, up to 8 MB.
+             */
+            image: string;
+            /** @description The user's own words about it, if any. */
+            text?: string;
+            /** @description The IANA zone a day the words name is read in. UTC when left out. */
+            timezone?: string;
+        };
         NameMatch: {
             /** @description The name as sent. */
             name: string;
@@ -2619,7 +2896,7 @@ export interface components {
                 catalogue: string;
                 /** @description The record on openexercise.org. */
                 url: string;
-                /** @description SPDX identifier */
+                /** @description SPDX identifier, such as CC-BY-SA-4.0. */
                 license: string;
                 license_url?: string;
                 /** @description The authors of the sources the record derives from. */
@@ -2658,7 +2935,7 @@ export interface components {
             measured_at: string;
             /**
              * Format: date
-             * @description The local day it was measured
+             * @description The local day it was measured, in `timezone`.
              */
             date: string;
             timezone: string;
@@ -2876,7 +3153,7 @@ export interface components {
             value: number;
             /** @enum {string} */
             unit: "g" | "kg" | "oz" | "lb" | "ml" | "l" | "fl_oz" | "portion" | "serving";
-            /** @description With unit portion */
+            /** @description With unit portion, the id of one of the food's portions. */
             portion?: string;
         };
         /** @description When a meal logged again was eaten, all optional; today when nothing is given. */
@@ -3114,7 +3391,7 @@ export interface components {
         FoodDraftFood: {
             name?: string;
             brand?: string;
-            /** @description The scanned barcode */
+            /** @description The scanned barcode, as 14 digits. */
             gtin?: string;
             nutrients_per_100g?: components["schemas"]["FoodNutrients"];
             nutrients_per_100ml?: components["schemas"]["FoodNutrients"];
@@ -3144,7 +3421,7 @@ export interface components {
         };
         /** @description One food as the sentence states it, or as a photo shows it. Null is "not stated". */
         ParsedFood: {
-            /** @description The food as the person named it */
+            /** @description The food as the person named it, without amounts. */
             text: string;
             quantity: number | null;
             /** @enum {string|null} */
@@ -3376,7 +3653,7 @@ export interface components {
              * @enum {string}
              */
             meal_type?: "breakfast" | "lunch" | "dinner" | "snack";
-            /** @description At least this much */
+            /** @description At least this much, in the nutrient's unit. */
             min?: number;
             /** @description At most this much. */
             max?: number;
@@ -3419,7 +3696,7 @@ export interface components {
              * @enum {string}
              */
             meal_type?: "breakfast" | "lunch" | "dinner" | "snack";
-            /** @description At least this much */
+            /** @description At least this much, in the nutrient's unit. */
             min?: number;
             /** @description At most this much. */
             max?: number;
@@ -3497,7 +3774,7 @@ export interface components {
                 totals?: components["schemas"]["MealTotals"];
                 /** @description The day targets that applied. */
                 targets?: components["schemas"]["TargetProgress"][];
-                /** @description The meal targets that applied */
+                /** @description The meal targets that applied, per meal. */
                 meal_targets?: components["schemas"]["TargetProgress"][];
                 /** @description Every target that applied was met; absent when none applied. */
                 is_at_target?: boolean;
@@ -3922,6 +4199,15 @@ export interface components {
              */
             ended_at?: string;
             notes?: string;
+            /** @description Seconds paused between started_at and ended_at (OWS 0.2); no longer than the workout. */
+            paused_s?: number;
+            /** @description Replaces what a device reported for the whole session, never a sum of the sets (OWS 0.2). An empty object clears them. */
+            totals?: {
+                duration_s?: number;
+                calories?: number;
+                heart_rate_bpm?: number;
+                reported_by?: string;
+            };
         };
         AddSetsRequest: {
             /** @description As the user named it. */
@@ -3948,6 +4234,13 @@ export interface components {
             distance_m?: number;
             calories?: number;
             heart_rate_bpm?: number;
+            /** @description Steps taken during the set, never a day's total (OWS 0.2). */
+            steps?: number;
+            /**
+             * Format: date-time
+             * @description When the set was done (OWS 0.2); not in the future.
+             */
+            completed_at?: string;
             warmup?: boolean;
         };
         UndoRequest: {
@@ -4781,6 +5074,34 @@ export interface operations {
             429: components["responses"]["RateLimited"];
         };
     };
+    sendFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackInput"];
+            };
+        };
+        responses: {
+            /** @description Sent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feedback"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
     putLiveActivity: {
         parameters: {
             query?: never;
@@ -4794,7 +5115,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Stored */
+            /** @description Stored, and the push queued for the rest's end. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -5366,6 +5687,27 @@ export interface operations {
             };
         };
     };
+    getNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The live notice, or null when there's none. */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeResponse"];
+                };
+            };
+        };
+    };
     matchExercises: {
         parameters: {
             query?: never;
@@ -5394,6 +5736,220 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             429: components["responses"]["RateLimited"];
+        };
+    };
+    matchFoods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchFoodsRequest"];
+            };
+        };
+        responses: {
+            /** @description One match per name, in the order sent. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        matches: components["schemas"]["FoodNameMatch"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    enrichWorkoutText: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrichTextRequest"];
+            };
+        };
+        responses: {
+            /** @description The draft. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Draft"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    enrichRoutineText: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrichTextRequest"];
+            };
+        };
+        responses: {
+            /** @description The draft. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineDraft"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    enrichMealText: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrichMealTextRequest"];
+            };
+        };
+        responses: {
+            /** @description The draft. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealDraft"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    enrichMealPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["EnrichMealPhotoRequest"];
+            };
+        };
+        responses: {
+            /** @description The draft. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealDraft"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `photo_unread`: the model couldn't read the photo, or photos are turned off here. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            /** @description `photo_unread`: photos can't be read just now. Try again after `Retry-After` seconds. */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    enrichFoodLabel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["FoodLabelReadRequest"];
+            };
+        };
+        responses: {
+            /** @description The draft. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodDraft"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `photo_unread`: the model couldn't read the photo, or photos are turned off here. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            /** @description `photo_unread`: photos can't be read just now. Try again after `Retry-After` seconds. */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     listWebhooks: {
