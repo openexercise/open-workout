@@ -6,6 +6,9 @@ RFCs in `openexercise/open-workout`.
 
 ## v0
 
+- 2026-12-10: the API core's header and description name the reference implementation Health by Mighty
+  instead of Lifterclub, as does the reference server's own API document (`api/v1.yaml`). The core's routes and
+  schemas are unchanged.
 - 2026-12-10: the reference server's own text in the MCP profile names it Health by Mighty instead of
   Lifterclub (`extension_instructions` and the Lifterclub-profile tool descriptions, and the profile's
   README). The core's instructions, tools and input schemas are unchanged.
