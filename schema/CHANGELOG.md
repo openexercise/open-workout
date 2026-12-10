@@ -6,6 +6,9 @@ RFCs in `openexercise/open-workout`.
 
 ## v0
 
+- 2026-12-10: the reference server's own text in the MCP profile names it Health by Mighty instead of
+  Lifterclub (`extension_instructions` and the Lifterclub-profile tool descriptions, and the profile's
+  README). The core's instructions, tools and input schemas are unchanged.
 - 2026-12-09: 0.2's values can be changed after logging. The MCP profile's `log_workout` takes
   `totals` and each set's `steps` and `completed_at` (RFC 3339), as does `add_sets`; `update_entry`
   changes a workout's `paused_s` and `totals` (an empty object clears them) and a set's `steps` and

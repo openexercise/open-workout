@@ -3289,6 +3289,7 @@ components:
         meal_photos: { type: boolean, description: "This server reads meal photos. When false, a photo is refused as photo_unread: offer typing instead of a camera." }
         label_photos: { type: boolean, description: "This server reads photos of food labels (POST /v1/foods/label). When false, offer typing the label's numbers instead." }
         workouts: { type: boolean, description: "The apps show the workout log here. When false, Lifterclub's own apps hide workouts for a nutrition-first launch; the API still serves them." }
+        nutrition: { type: boolean, description: "The apps show the food log here. When false, Lifterclub's web app hides food, targets and meals for a workouts-only deployment; the API still serves them. Never false together with `workouts`." }
         live_activity_push: { type: boolean, description: "This server pushes the iOS app's Live Activity back to the clock when a rest ends (PUT /v1/live-activity). When false, start the activity without a push token." }
         enrichment: { type: boolean, description: "Lifterclub's enrichment API and developer page are on here (docs/data-hub.md): show the link to /developer." }
         tracks_weight: { type: boolean, description: "The user turned body weight on. Off by default; while off, hide every weight." }
@@ -3594,7 +3595,7 @@ components:
       required: [text, method, exercises, warnings]
       properties:
         text: { type: string }
-        method: { enum: [llm, fallback, none] }
+        method: { enum: [llm, fallback, none, history], description: "history: the text described the workout by an earlier one, whose exercises and sets were copied from the log, with the changes the text states (`reference`)." }
         date: { $ref: "#/components/schemas/Date", description: The day the text names; left out when it names none or the day couldn't be read. }
         date_text: { type: string, description: The words the text names the day with. }
         exercises:
@@ -3603,6 +3604,32 @@ components:
         warnings:
           type: array
           items: { $ref: "#/components/schemas/Warning" }
+        reference: { $ref: "#/components/schemas/DraftReference" }
+    DraftReference:
+      type: object
+      description: "The earlier workout the text describes this one by (\"same as last tuesday\", \"5 lb more than last week on squat\"). The draft's sets are copied from it; check them before saving."
+      required: [when, is_whole, exercises]
+      properties:
+        when: { type: string, description: "The words naming the earlier workout: a day, \"last week\" or \"last time\"." }
+        is_whole: { type: boolean, description: The whole workout; otherwise only the lifts named. }
+        exercises:
+          type: array
+          description: The lifts named, with any change to their loads; a change with no text applies to every lift.
+          items:
+            type: object
+            properties:
+              text: { type: string }
+              load_change: { type: number, description: "Added to each working set's load in unit; negative for lighter." }
+              unit: { $ref: "#/components/schemas/Unit" }
+        from:
+          type: object
+          description: The workout copied, once found; absent with a reference_unfound warning.
+          required: [workout_id, started_at, date]
+          properties:
+            workout_id: { type: string, format: uuid }
+            started_at: { type: string, format: date-time }
+            date: { $ref: "#/components/schemas/Date" }
+            title: { type: string }
     DraftExercise:
       type: object
       required: [text, sets, match]
@@ -4227,7 +4254,7 @@ components:
         exercise:
           oneOf: [{ $ref: "#/components/schemas/Candidate" }, { type: "null" }]
         confidence: { type: number }
-        method: { enum: [user_phrase, exact, trigram, none] }
+        method: { enum: [user_phrase, exact, trigram, none, history], description: "history: the exercise an earlier workout already had, copied into a draft." }
         candidates:
           type: array
           items: { $ref: "#/components/schemas/Candidate" }
@@ -4235,7 +4262,7 @@ components:
       type: object
       required: [code]
       properties:
-        code: { enum: [llm_unavailable, llm_rejected, skipped_segment, could_not_parse, value_dropped, date_unread, relative_reference, llm_limited, label_inconsistent, prepared_column, region_unknown, serving_weight_unknown, name_unread, food_invalid] }
+        code: { enum: [llm_unavailable, llm_rejected, skipped_segment, could_not_parse, value_dropped, date_unread, relative_reference, reference_unfound, change_not_applied, llm_limited, label_inconsistent, prepared_column, region_unknown, serving_weight_unknown, name_unread, food_invalid] }
         detail: { type: string }
 
     RecordList:
