@@ -1,14 +1,14 @@
 openapi: 3.1.0
 info:
-  title: Lifterclub API
+  title: Health by Mighty API
   version: v1
   summary: An open workout log you and your apps can read and write.
   description: |
-    The REST API over a user's Lifterclub workout log. Workouts are Open Workout Schema v0
+    The REST API over a user's Health by Mighty workout log. Workouts are Open Workout Schema v0
     documents (https://openworkout.dev/schema/v0/workout.json).
 
     Errors are RFC 9457 problem details (`application/problem+json`). Their `code` is the same
-    error code the Lifterclub MCP tools use. Authentication failures (401, and 403 for a missing
+    error code the Health by Mighty MCP tools use. Authentication failures (401, and 403 for a missing
     scope) are RFC 6750 bearer errors with a `WWW-Authenticate` header instead.
 
     Reads and writes are each limited per account, shared with MCP: 600 reads and 60 writes a
@@ -38,25 +38,25 @@ tags:
   - name: Foods
     description: |
       Foods to log meals against. A food is an Open Food Log v0 food: nutrients per 100 g, each key
-      ending in its unit, a missing key unknown. (Lifterclub: the Open Food Catalogue, `ofc:`,
+      ending in its unit, a missing key unknown. (Health by Mighty: the Open Food Catalogue, `ofc:`,
       generic foods from USDA FoodData Central, CC0, at https://openfoodlog.org, and each user's
       own, `usr:`.)
   - name: Meals
     description: |
       What the user ate, as Open Food Log v0 meals (https://openfoodlog.org). Health data: writes
       need consent. A server may leave totals out when the person asked not to see numbers
-      (Lifterclub's calm mode); the meals and their items stay.
+      (Health by Mighty's calm mode); the meals and their items stay.
   - name: Partners
   - name: Matching
     description: |
-      Lifterclub's AI service for apps. An app calls it with its own token (the client_credentials
+      Health by Mighty's AI service for apps. An app calls it with its own token (the client_credentials
       grant, scope `catalogue:match`), for no person: catalogue only, nothing stored.
   - name: Enrichment
     description: |
-      Lifterclub's enrichment API: an app sends its users' words or photos with its own token (the
+      Health by Mighty's enrichment API: an app sends its users' words or photos with its own token (the
       client_credentials grant, scopes `enrich:workouts` and `enrich:meals`), for no person, and
       gets Open Workout and Open Food Log drafts back, with every estimate and warning marked.
-      Nothing is stored but a count of the app's calls. Use needs Lifterclub's API agreement.
+      Nothing is stored but a count of the app's calls. Use needs Health by Mighty's API agreement.
 
 paths:
   /v1/me:
@@ -129,7 +129,7 @@ paths:
     post:
       operationId: createWorkoutFromText
       summary: Log a workout from the user's words
-      description: Lifterclub parses the text, e.g. "squat 5x5 at 225, bench 3x8 at 185", and saves it.
+      description: Health by Mighty parses the text, e.g. "squat 5x5 at 225, bench 3x8 at 185", and saves it.
       tags: [Workouts]
       security: [{ oauth2: [workouts:write] }]
       parameters:
@@ -354,11 +354,11 @@ paths:
       operationId: sendFeedback
       summary: Send feedback
       description: |
-        What the person tells Lifterclub from an app's Send feedback form: a problem, an idea or
-        anything else, in their own words, read by Lifterclub's administrators. An app may add its
+        What the person tells Health by Mighty from an app's Send feedback form: a problem, an idea or
+        anything else, in their own words, read by Health by Mighty's administrators. An app may add its
         version, the page or screen, and the `X-Request-Id` of the last error it saw, so a report
         can be found in the logs; nothing else. Kept a year, in the person's export, deleted with
-        the account. Any write scope will do. At most 20 a day per account. (Lifterclub's own.)
+        the account. Any write scope will do. At most 20 a day per account. (Health by Mighty's own.)
       tags: [Profile]
       security: [{ oauth2: [meals:write] }, { oauth2: [workouts:write] }, { oauth2: [profile:write] }]
       requestBody:
@@ -382,7 +382,7 @@ paths:
       operationId: putLiveActivity
       summary: Push a Live Activity back to the clock when a rest ends
       description: |
-        Lifterclub's iOS app, in gym mode: while a rest runs, it sends its Live Activity's push token
+        The iOS app, in gym mode: while a rest runs, it sends its Live Activity's push token
         and the state to show when the rest ends, and the server pushes that state through Apple's
         push service (APNs) at `ends_at`, so the Lock Screen goes back to the session's clock with the
         app away. A newer rest replaces this one. The state is the clock and the number of sets only,
@@ -418,7 +418,7 @@ paths:
       operationId: parse
       summary: Parse text into a draft without saving it
       description: |
-        For showing the user what will be logged before saving. The text goes to Lifterclub's
+        For showing the user what will be logged before saving. The text goes to Health by Mighty's
         parser (an LLM), so this needs the user's health-data consent like a write and counts
         against the write limit.
       tags: [Workouts]
@@ -832,7 +832,7 @@ paths:
       summary: Read a pasted routine into a draft without saving it
       description: |
         Each training day becomes one routine. The numbers are targets, not work done, and every
-        one comes from the text. The text goes to Lifterclub's parser (an LLM), so this needs the
+        one comes from the text. The text goes to Health by Mighty's parser (an LLM), so this needs the
         user's health-data consent and counts against the write limit.
       tags: [Routines]
       security: [{ oauth2: [workouts:write] }]
@@ -855,8 +855,8 @@ paths:
   /v1/partners:
     get:
       operationId: listPartners
-      summary: The apps Lifterclub has verified
-      description: Public, with no token and no limit. A verified partner was checked by a Lifterclub owner; nothing is verified by registering. The listing says nothing about who uses an app.
+      summary: The apps Health by Mighty has verified
+      description: Public, with no token and no limit. A verified partner was checked by a Health by Mighty owner; nothing is verified by registering. The listing says nothing about who uses an app.
       tags: [Partners]
       security: []
       responses:
@@ -874,7 +874,7 @@ paths:
       operationId: getNotice
       summary: The notice for everyone, if one is live
       description: >-
-        Public, with no token and no limit. A notice Lifterclub shows to everyone, such as a breach
+        Public, with no token and no limit. A notice Health by Mighty shows to everyone, such as a breach
         notice or planned downtime, started and ended by an owner in the console. Apps show it as a
         banner while it's live, before sign-in too. Cached for a minute.
       tags: [Partners]
@@ -896,7 +896,7 @@ paths:
       description: |
         For an app, with its own token from the client_credentials grant (scope `catalogue:match`),
         never a person's: a confidential client asks `/oauth/token` with `grant_type=client_credentials`.
-        Each name is matched against the shared Open Exercise catalogue only, the way Lifterclub
+        Each name is matched against the shared Open Exercise catalogue only, the way Health by Mighty
         matches what people log (exact names and aliases, abbreviations, then similarity), without
         any person's own exercises or learned names. Nothing is stored. One call counts once against
         the app's read budget, however many names it sends.
@@ -933,7 +933,7 @@ paths:
       summary: Match food names to the catalogue
       description: |
         For an app, with its own token (scope `catalogue:match`), never a person's. Each name is
-        matched the way Lifterclub matches what people log, against the Open Food Catalogue and the
+        matched the way Health by Mighty matches what people log, against the Open Food Catalogue and the
         hosted branded products only, without any person's own foods or taught phrases. Nothing is
         stored. A branded product is never a sure match. Part of the enrichment API, so it answers
         404 where that is switched off.
@@ -967,7 +967,7 @@ paths:
       operationId: enrichWorkoutText
       summary: Read a workout sentence into a draft, for an app
       description: |
-        The enrichment API (Lifterclub's): an app's own token (client_credentials, scope
+        The enrichment API (Health by Mighty's): an app's own token (client_credentials, scope
         `enrich:workouts`), for no person. The same draft POST /v1/parse gives a person's app, with
         exercises matched against the shared catalogue alone. Every number comes from the text;
         `timezone` reads a day the text names (UTC when left out), and `default_unit` is the unit
@@ -1159,9 +1159,9 @@ paths:
       x-ows: core
       x-ofl: core
       x-ofl-core-security: [{ oauth2: [meals:read] }]
-      x-ofl-core-description: "Subscribes the calling app to changes in this person's food log. Each changed meal becomes one signed POST to `url` carrying the kind of change and the meal's ID, never its content; read the meal afterwards. The `secret` in the response is shown once. Deliveries are signed in `OFL-Signature`: `t=<unix seconds>,v1=<hex HMAC-SHA256 of \"<t>.<body>\">`. Only a connected app can subscribe, not a person's own key. A server says how often it delivers and how many subscriptions an app may hold (Lifterclub: every minute, at most 5 per app and account). Ten failed deliveries in a row pause the subscription; subscribe again to resume. (Lifterclub also serves Open Workout's `workout.*` events here, with `workouts:read`.)"
+      x-ofl-core-description: "Subscribes the calling app to changes in this person's food log. Each changed meal becomes one signed POST to `url` carrying the kind of change and the meal's ID, never its content; read the meal afterwards. The `secret` in the response is shown once. Deliveries are signed in `OFL-Signature`: `t=<unix seconds>,v1=<hex HMAC-SHA256 of \"<t>.<body>\">`. Only a connected app can subscribe, not a person's own key. A server says how often it delivers and how many subscriptions an app may hold (Health by Mighty: every minute, at most 5 per app and account). Ten failed deliveries in a row pause the subscription; subscribe again to resume. (Health by Mighty also serves Open Workout's `workout.*` events here, with `workouts:read`.)"
       summary: Be told when the log changes
-      description: "Subscribes the calling app to changes in this person's log. Every minute, each changed workout becomes one signed POST to `url` carrying the kind of change and the workout's ID, never its content; read the workout afterwards. The `secret` in the response is shown once. Only a connected app can subscribe: not a personal key, not the web app. At most 5 per app and account. Ten failed deliveries in a row pause the subscription; subscribe again to resume. (Lifterclub: also Open Food Log's `meal.created`, `meal.updated` and `meal.deleted`, whose deliveries carry `meal_id` in place of `workout_id` and are signed in `OFL-Signature` too. Each event needs its scope on the grant, `workouts:read` or `meals:read`, when subscribing and on every delivery: an app that loses a scope stops hearing about those events.)"
+      description: "Subscribes the calling app to changes in this person's log. Every minute, each changed workout becomes one signed POST to `url` carrying the kind of change and the workout's ID, never its content; read the workout afterwards. The `secret` in the response is shown once. Only a connected app can subscribe: not a personal key, not the web app. At most 5 per app and account. Ten failed deliveries in a row pause the subscription; subscribe again to resume. (Health by Mighty: also Open Food Log's `meal.created`, `meal.updated` and `meal.deleted`, whose deliveries carry `meal_id` in place of `workout_id` and are signed in `OFL-Signature` too. Each event needs its scope on the grant, `workouts:read` or `meals:read`, when subscribing and on every delivery: an app that loses a scope stops hearing about those events.)"
       tags: [Webhooks]
       security: [{ oauth2: [workouts:read] }, { oauth2: [meals:read] }]
       x-ows-core-security: [{ oauth2: [workouts:read] }]
@@ -1211,20 +1211,20 @@ paths:
         Every meal in the log, newest first, as an Open Food Log v0 log document
         (https://openfoodlog.org/schema/v0/log.json): the meals, the person's own foods they name,
         and the meals the person deleted, for a server that keeps them. A server may add more of the
-        record beside them (Lifterclub adds the consent history, and the workouts with `workouts:read`).
-        Only `format=json` is part of this core. A server may limit how often it runs (Lifterclub: 10
+        record beside them (Health by Mighty adds the consent history, and the workouts with `workouts:read`).
+        Only `format=json` is part of this core. A server may limit how often it runs (Health by Mighty: 10
         an hour per account). If it fails part way the connection is cut, so an incomplete file never
         looks finished.
       summary: Download the whole log
       description: |
         Every workout in the log, newest first, as a file. `json` holds Open Workout Schema workouts,
-        and a server may add more of the record beside them (Lifterclub adds the routines, program
+        and a server may add more of the record beside them (Health by Mighty adds the routines, program
         runs, imports, consent history and the workouts the person deleted; the Open Food Log meals,
         deleted meals and own foods with `meals:read`; the profile with `profile:read`; and body weights with `body:read`, so for
         the web app the file answers an access request in full. With `meals:read` alone the file
         holds the meals and the consent history, and no workouts). `csv` has one row per set, and
         needs `workouts:read`; free text starting with `=`, `+`, `-` or `@` gets a leading `'`, so spreadsheets
-        don't run it. Deleted workouts aren't in `workouts` or the CSV. A server may limit how often it runs (Lifterclub: 10
+        don't run it. Deleted workouts aren't in `workouts` or the CSV. A server may limit how often it runs (Health by Mighty: 10
         an hour per account). If it fails part way the connection is cut, so an incomplete file never
         looks finished.
       tags: [Workouts]
@@ -1562,7 +1562,7 @@ paths:
         and the serving becomes the default portion. `energy_kcal` is required. More than 900 kcal,
         or more than 100 g of protein, fat and carbohydrate, in 100 g is refused as numbers per
         serving typed as per 100 g. It's visible only to this user. If the user already has a food
-        by that name, it's returned unchanged (200). A server may limit how many (Lifterclub: 1,000).
+        by that name, it's returned unchanged (200). A server may limit how many (Health by Mighty: 1,000).
 
         A packaged product the user enters (v0.3) may also carry its `gtin` (one barcode, 8 to 14
         digits with a valid check digit, stored as 14), its `brand` and its `label` as printed. The
@@ -1658,7 +1658,7 @@ paths:
         No health-data consent is needed: a label shows a package, not what anyone ate. Label
         photos have their own daily limit (20) and no grammar to fall back on: when the model can't
         read one, the answer is `photo_unread`, so the person types the numbers instead. The photos
-        are read in memory and dropped: never stored. Lifterclub's own: it needs a model, so it isn't
+        are read in memory and dropped: never stored. Health by Mighty's own: it needs a model, so it isn't
         part of the Open Food Log core.
       tags: [Foods]
       security: [{ oauth2: [meals:write] }]
@@ -1699,7 +1699,7 @@ paths:
       x-ofl: core
       x-ofl-core-description: |
         Days are YYYY-MM-DD in the user's timezone, inclusive; both default to today. A server may
-        limit the span (Lifterclub: 92 days). Earliest first, with each day's totals, unless the
+        limit the span (Health by Mighty: 92 days). Earliest first, with each day's totals, unless the
         person asked not to see numbers: then `days` is left out, and the meals and their items stay.
 
         With `updated_since`, this is the change feed: every meal whose stored record changed at or
@@ -1793,7 +1793,7 @@ paths:
       operationId: parseMeal
       summary: Read a sentence or a photo into a draft meal without saving it
       description: |
-        "2 eggs, toast and half a cup of oats". The text goes to Lifterclub's parser (Gemini, then a
+        "2 eggs, toast and half a cup of oats". The text goes to Health by Mighty's parser (Gemini, then a
         grammar), so this needs the same health-data consent as logging a meal and counts against
         the write limit. Every number comes from the text. `meal` is ready to send to POST /v1/meals
         once the person has checked it: a sure food carries its `food_id` and an amount worked out
@@ -1850,7 +1850,7 @@ paths:
       operationId: getMeal
       x-ofl: core
       summary: One meal
-      description: An Open Food Log meal, with its totals unless the person asked not to see numbers (Lifterclub's calm mode).
+      description: An Open Food Log meal, with its totals unless the person asked not to see numbers (Health by Mighty's calm mode).
       tags: [Meals]
       security: [{ oauth2: [meals:read] }]
       responses:
@@ -1891,7 +1891,7 @@ paths:
       x-ofl: core
       summary: Delete a meal
       description: Restorable for 10 minutes with POST /v1/meals/{id}/restore. The export keeps deleted meals. No consent needed.
-      x-ofl-core-description: Restorable for a while with POST /v1/meals/{id}/restore (Lifterclub keeps it 10 minutes, and its export keeps deleted meals). A server may ask for no consent to delete.
+      x-ofl-core-description: Restorable for a while with POST /v1/meals/{id}/restore (Health by Mighty keeps it 10 minutes, and its export keeps deleted meals). A server may ask for no consent to delete.
       tags: [Meals]
       security: [{ oauth2: [meals:write] }]
       responses:
@@ -1912,7 +1912,7 @@ paths:
       operationId: restoreMeal
       x-ofl: core
       summary: Restore a deleted meal
-      x-ofl-core-description: Undoes a delete within the time the server keeps it (Lifterclub's is 10 minutes); after that, `undo_unavailable`.
+      x-ofl-core-description: Undoes a delete within the time the server keeps it (Health by Mighty's is 10 minutes); after that, `undo_unavailable`.
       tags: [Meals]
       security: [{ oauth2: [meals:write] }]
       responses:
@@ -1923,7 +1923,7 @@ paths:
               schema: { $ref: "#/components/schemas/MealWritten" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "422": { $ref: "#/components/responses/Unprocessable", description: "`undo_unavailable`: not deleted, or deleted too long ago (Lifterclub: 10 minutes)." }
+        "422": { $ref: "#/components/responses/Unprocessable", description: "`undo_unavailable`: not deleted, or deleted too long ago (Health by Mighty: 10 minutes)." }
         "429": { $ref: "#/components/responses/RateLimited" }
 
   /v1/meals/{id}/items:
@@ -2159,7 +2159,7 @@ paths:
       operationId: listSavedMeals
       x-ofl: core
       summary: The user's saved meals
-      description: Open Food Log saved meals, by name. Their items' grams and nutrients are left out when the person asked not to see numbers (Lifterclub's calm mode).
+      description: Open Food Log saved meals, by name. Their items' grams and nutrients are left out when the person asked not to see numbers (Health by Mighty's calm mode).
       tags: [Meals]
       security: [{ oauth2: [meals:read] }]
       responses:
@@ -2351,7 +2351,7 @@ paths:
       operationId: listBodyWeights
       summary: The user's body weights
       description: |
-        Lifterclub's own, in no standard's core (docs/body-weight.md). Weights measured on the days
+        Health by Mighty's own, in no standard's core (docs/body-weight.md). Weights measured on the days
         `from`..`to` (YYYY-MM-DD in the user's timezone, inclusive; the last 90 days by default, a year
         at most), newest first. While the user hasn't turned weight on (`tracks_weight`), the list is
         empty whatever is stored. In calm mode each weight keeps its time and leaves out its numbers
@@ -2493,11 +2493,11 @@ paths:
         (https://openfoodlog.org/schema/v0/targets.json). Hiding numbers from the person doesn't
         hide them: they're the person's settings, and what's hidden is progress against them
         (`GET /v1/nutrition/summary`). `updated_at` is the latest change to any target, absent when
-        there are none. (Lifterclub never sets or suggests one.)
+        there are none. (Health by Mighty never sets or suggests one.)
       summary: The user's nutrition targets
       description: |
         The user's own targets, current and past, as an Open Food Log targets document
-        (https://openfoodlog.org/schema/v0/targets.json). Lifterclub never sets or suggests one.
+        (https://openfoodlog.org/schema/v0/targets.json). Health by Mighty never sets or suggests one.
         Calm mode doesn't hide them: they're the user's settings, and what calm mode hides is
         progress against them (`GET /v1/nutrition/summary`). `updated_at` is the latest change to
         any target, absent when there are none.
@@ -2566,7 +2566,7 @@ paths:
         several targets apply, the one for some weekdays wins, then one for a meal type, then the
         latest `effective_from`, then the later entry.
 
-        When the person asked not to see numbers (Lifterclub's calm mode) it holds none:
+        When the person asked not to see numbers (Health by Mighty's calm mode) it holds none:
         `calm_mode` is true and each day has only its date and meal count.
       summary: Totals per day and how each target went
       description: |
@@ -2668,7 +2668,7 @@ paths:
       - name: id
         in: path
         required: true
-        description: "A food ID, e.g. `ofc:bananas-raw`, or one of the user's `usr:` foods (Lifterclub: or a packaged product's barcode as `gtin:` with 8 to 14 digits)."
+        description: "A food ID, e.g. `ofc:bananas-raw`, or one of the user's `usr:` foods (Health by Mighty: or a packaged product's barcode as `gtin:` with 8 to 14 digits)."
         schema: { type: string }
     get:
       operationId: getFood
@@ -2678,7 +2678,7 @@ paths:
         catalogue food is still returned, since meals may name it. A `gtin:` ID is answered first by
         the user's own food carrying that barcode, under its own ID (v0.3): log it by that ID. One of
         the user's own foods they deleted still reads, with `status: "deprecated"`, since meals may
-        name it. (Lifterclub also answers a
+        name it. (Health by Mighty also answers a
         packaged product's barcode as a `gtin:` ID, from USDA FoodData Central's branded foods or
         else looked up live at Open Food Facts, and 503 when that is needed and can't be reached.)
       summary: One food
@@ -2693,7 +2693,7 @@ paths:
         user's own foods they deleted still reads, with `status: "deprecated"`, since meals may name
         it.
 
-        Otherwise a `gtin:` ID is a packaged product. Lifterclub answers it first from the USDA FoodData
+        Otherwise a `gtin:` ID is a packaged product. Health by Mighty answers it first from the USDA FoodData
         Central branded foods it hosts (public domain, CC0; `identifiers.fdc_id` names the record),
         else looks it up live at Open Food Facts (ODbL; `identifiers.off_code`), never copying that
         answer into the catalogue: only the barcode is sent. `provenance.sources` names the source:
@@ -3288,10 +3288,10 @@ components:
         photo_consent: { type: boolean, description: "The consent in force covers meal photos too, so a photo will be read: one from before 2026-11-12 covers meals typed or picked only. Ask before the camera opens." }
         meal_photos: { type: boolean, description: "This server reads meal photos. When false, a photo is refused as photo_unread: offer typing instead of a camera." }
         label_photos: { type: boolean, description: "This server reads photos of food labels (POST /v1/foods/label). When false, offer typing the label's numbers instead." }
-        workouts: { type: boolean, description: "The apps show the workout log here. When false, Lifterclub's own apps hide workouts for a nutrition-first launch; the API still serves them." }
-        nutrition: { type: boolean, description: "The apps show the food log here. When false, Lifterclub's web app hides food, targets and meals for a workouts-only deployment; the API still serves them. Never false together with `workouts`." }
+        workouts: { type: boolean, description: "The apps show the workout log here. When false, Health by Mighty's own apps hide workouts for a nutrition-first launch; the API still serves them." }
+        nutrition: { type: boolean, description: "The apps show the food log here. When false, Health by Mighty's web app hides food, targets and meals for a workouts-only deployment; the API still serves them. Never false together with `workouts`." }
         live_activity_push: { type: boolean, description: "This server pushes the iOS app's Live Activity back to the clock when a rest ends (PUT /v1/live-activity). When false, start the activity without a push token." }
-        enrichment: { type: boolean, description: "Lifterclub's enrichment API and developer page are on here (docs/data-hub.md): show the link to /developer." }
+        enrichment: { type: boolean, description: "Health by Mighty's enrichment API and developer page are on here (docs/data-hub.md): show the link to /developer." }
         tracks_weight: { type: boolean, description: "The user turned body weight on. Off by default; while off, hide every weight." }
         weight_consent: { type: boolean, description: "The consent in force names body weight, so a weight will be stored: one from before 2026-11-19 doesn't. Ask before the first weight." }
 
@@ -3313,7 +3313,7 @@ components:
         id: { type: string, format: uuid }
         kind: { enum: [problem, idea, other] }
         message: { type: string }
-        client: { type: string, description: "The app it came from (its slug; web for Lifterclub's web app)." }
+        client: { type: string, description: "The app it came from (its slug; web for Health by Mighty's web app)." }
         app_version: { type: string }
         page: { type: string }
         request_id: { type: string }
@@ -3396,7 +3396,7 @@ components:
         webhooks:
           type: array
           items: { $ref: "#/components/schemas/MealWebhook" }
-    # Lifterclub's webhook schemas carry both standards' events; the OWS core has WebhookInput,
+    # Health by Mighty's webhook schemas carry both standards' events; the OWS core has WebhookInput,
     # Webhook and WebhookList, the workout events only, and the OFL core MealWebhookInput,
     # MealWebhook and MealWebhookList, the meal events only.
     LifterclubWebhookInput:
@@ -3409,7 +3409,7 @@ components:
         events:
           type: array
           minItems: 1
-          description: The meal events are Lifterclub's and need `meals:read`; the workout events need `workouts:read`.
+          description: The meal events are Health by Mighty's and need `meals:read`; the workout events need `workouts:read`.
           items: { type: string, enum: [workout.created, workout.updated, workout.deleted, meal.created, meal.updated, meal.deleted] }
     WebhookInput:
       type: object
@@ -3805,7 +3805,7 @@ components:
         body_weights:
           x-ows-core: false
           x-ofl-core: false
-          description: "Every body weight, oldest first, deleted ones too (with `deleted_at`), numbers whatever calm mode says; with `body:read` only. (Lifterclub's own.)"
+          description: "Every body weight, oldest first, deleted ones too (with `deleted_at`), numbers whatever calm mode says; with `body:read` only. (Health by Mighty's own.)"
           type: array
           items: { $ref: "#/components/schemas/BodyWeight" }
         ofl_version: { type: string, description: "With `meals:read`: the Open Food Log version the food log's keys (foods, meals, deleted_meals) are written to, 0.4. They make an OFL log too." }
@@ -3844,7 +3844,7 @@ components:
         feedback:
           x-ows-core: false
           x-ofl-core: false
-          description: "Everything the person sent from Send feedback in the last year, oldest first. (Lifterclub's own.)"
+          description: "Everything the person sent from Send feedback in the last year, oldest first. (Health by Mighty's own.)"
           type: array
           items: { $ref: "#/components/schemas/Feedback" }
         consents:
@@ -4076,7 +4076,7 @@ components:
         name: { type: string }
         family: { type: string }
         kind: { type: string, enum: [workout, program] }
-        credit: { type: [string, "null"], description: Who created it. Null for Lifterclub's own entries. }
+        credit: { type: [string, "null"], description: Who created it. Null for Health by Mighty's own entries. }
         source_url: { type: [string, "null"], description: Where to get the original. }
         is_authorized: { type: boolean, description: True only with the rights holder's written permission. }
         disclaimer: { type: [string, "null"], description: "Show this whenever you show the entry's name. Null only for our own entries and ones with permission." }
@@ -4103,7 +4103,7 @@ components:
         name: { type: string }
         family: { type: string }
         kind: { type: string, enum: [workout, program] }
-        credit: { type: [string, "null"], description: Who created it. Null for Lifterclub's own entries. }
+        credit: { type: [string, "null"], description: Who created it. Null for Health by Mighty's own entries. }
         source_url: { type: [string, "null"], description: Where to get the original. }
         is_authorized: { type: boolean, description: True only with the rights holder's written permission. }
         disclaimer: { type: [string, "null"], description: "Show this whenever you show the entry's name. Null only for our own entries and ones with permission." }
@@ -4491,7 +4491,7 @@ components:
         logged_overlaps:
           type: array
           description: |
-            Activities that look like sessions logged in Lifterclub (the same activity the same
+            Activities that look like sessions logged in Health by Mighty (the same activity the same
             day). Both are kept; the user may delete one. Up to 50.
           items:
             type: object
@@ -4709,7 +4709,7 @@ components:
       required: [text]
       properties:
         text: { type: string, maxLength: 200, description: "What the person called it. May be left empty with a food_id." }
-        food_id: { type: string, description: "A food from GET /v1/foods (Lifterclub: or a packaged product by its barcode as gtin:, from USDA FoodData Central's branded foods or Open Food Facts)." }
+        food_id: { type: string, description: "A food from GET /v1/foods (Health by Mighty: or a packaged product by its barcode as gtin:, from USDA FoodData Central's branded foods or Open Food Facts)." }
         amount: { $ref: "#/components/schemas/FoodAmount" }
         nutrients: { $ref: "#/components/schemas/FoodNutrients", description: For an item that names no food only. }
         share: { type: number, exclusiveMinimum: 0, maximum: 1, description: "For a dish shared with others, the person's part of amount (0.25 for a quarter); grams and nutrients are then their part. Not with nutrients." }
@@ -4973,7 +4973,7 @@ components:
               item_id: { type: string, format: uuid }
               text: { type: string }
               candidates: { type: array, items: { $ref: "#/components/schemas/FoodMatch" } }
-        totals: { $ref: "#/components/schemas/MealTotals", description: "Left out when the person asked not to see numbers (Lifterclub's calm mode)." }
+        totals: { $ref: "#/components/schemas/MealTotals", description: "Left out when the person asked not to see numbers (Health by Mighty's calm mode)." }
 
     MealList:
       type: object
@@ -4981,7 +4981,7 @@ components:
       properties:
         meals: { type: array, items: { $ref: "#/components/schemas/Meal" } }
         days:
-          description: Each day's totals; left out when the person asked not to see numbers (Lifterclub's calm mode).
+          description: Each day's totals; left out when the person asked not to see numbers (Health by Mighty's calm mode).
           type: array
           items:
             type: object
@@ -5116,7 +5116,7 @@ components:
       properties:
         from: { type: string, format: date }
         to: { type: string, format: date }
-        calm_mode: { type: boolean, description: "When true, the person asked not to see numbers (Lifterclub's calm mode), so the summary holds no numbers but meal counts." }
+        calm_mode: { type: boolean, description: "When true, the person asked not to see numbers (Health by Mighty's calm mode), so the summary holds no numbers but meal counts." }
         days:
           description: Every day from `from` to `to`, earliest first.
           type: array
@@ -5253,7 +5253,7 @@ components:
         ofl_version: { type: string, description: "On a food read alone (GET /v1/foods/{id}): the Open Food Log version, 0.4." }
         id: { type: string }
         name: { type: string }
-        kind: { type: string, enum: [generic, branded, custom], description: "branded: a packaged product (Lifterclub: from USDA FoodData Central's branded foods or Open Food Facts, by its gtin: ID)." }
+        kind: { type: string, enum: [generic, branded, custom], description: "branded: a packaged product (Health by Mighty: from USDA FoodData Central's branded foods or Open Food Facts, by its gtin: ID)." }
         status:
           type: string
           enum: [active, deprecated, replaced]

@@ -1,4 +1,4 @@
-# The Open Food Log API core: what any Open Food Log server serves. Generated from Lifterclub's
+# The Open Food Log API core: what any Open Food Log server serves. Generated from Health by Mighty's
 # docs/openapi/v1.yaml, the reference implementation, by make ofl-core: don't edit it by hand.
 openapi: 3.1.0
 info:
@@ -18,7 +18,7 @@ info:
 
     A server may add routes, fields and limits of its own; clients ignore what they don't know.
     ofl conformance <base-url> checks a server against this document's behaviour.
-    Lifterclub (https://api.lifterclub.com) is the reference implementation.
+    Health by Mighty (https://api.lifterclub.com) is the reference implementation.
   license:
     name: Apache-2.0
     identifier: Apache-2.0
