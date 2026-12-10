@@ -51,12 +51,6 @@ tags:
     description: |
       Health by Mighty's AI service for apps. An app calls it with its own token (the client_credentials
       grant, scope `catalogue:match`), for no person: catalogue only, nothing stored.
-  - name: Enrichment
-    description: |
-      Health by Mighty's enrichment API: an app sends its users' words or photos with its own token (the
-      client_credentials grant, scopes `enrich:workouts` and `enrich:meals`), for no person, and
-      gets Open Workout and Open Food Log drafts back, with every estimate and warning marked.
-      Nothing is stored but a count of the app's calls. Use needs Health by Mighty's API agreement.
 
 paths:
   /v1/me:
@@ -961,178 +955,6 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/RateLimited" }
-
-  /v1/enrich/workout-text:
-    post:
-      operationId: enrichWorkoutText
-      summary: Read a workout sentence into a draft, for an app
-      description: |
-        The enrichment API (Health by Mighty's): an app's own token (client_credentials, scope
-        `enrich:workouts`), for no person. The same draft POST /v1/parse gives a person's app, with
-        exercises matched against the shared catalogue alone. Every number comes from the text;
-        `timezone` reads a day the text names (UTC when left out), and `default_unit` is the unit
-        for a load stated without one (marked `unit_assumed`; left out, such a load has no unit).
-        Nothing is stored but a count of the app's calls. Over the app's daily model budget the
-        grammar answers, with `llm_limited` in `warnings`. Answers 404 where the enrichment API is
-        switched off.
-      tags: [Enrichment]
-      security: [{ oauth2: [enrich:workouts] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/EnrichTextRequest" }
-      responses:
-        "200":
-          description: The draft.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Draft" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "429": { $ref: "#/components/responses/RateLimited" }
-
-  /v1/enrich/routine-text:
-    post:
-      operationId: enrichRoutineText
-      summary: Read a pasted plan into routines, for an app
-      description: |
-        As POST /v1/routines/parse, for an app's own token (scope `enrich:workouts`), for no person:
-        each training day becomes one routine, its numbers targets from the text. Nothing is stored
-        but a count of the app's calls.
-      tags: [Enrichment]
-      security: [{ oauth2: [enrich:workouts] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/EnrichTextRequest" }
-      responses:
-        "200":
-          description: The draft.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/RoutineDraft" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "429": { $ref: "#/components/responses/RateLimited" }
-
-  /v1/enrich/meal-text:
-    post:
-      operationId: enrichMealText
-      summary: Read a meal sentence into a draft, for an app
-      description: |
-        As POST /v1/meals/parse with a sentence, for an app's own token (scope `enrich:meals`), for
-        no person: foods match the Open Food Catalogue and hosted products alone. `timezone` reads a
-        day the text names (UTC when left out). `meal` is an Open Food Log meal the app can keep or
-        send on once its user has checked it. Nothing is stored but a count of the app's calls.
-      tags: [Enrichment]
-      security: [{ oauth2: [enrich:meals] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/EnrichMealTextRequest" }
-      responses:
-        "200":
-          description: The draft.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/MealDraft" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "429": { $ref: "#/components/responses/RateLimited" }
-
-  /v1/enrich/meal-photo:
-    post:
-      operationId: enrichMealPhoto
-      summary: Read a meal photo into a draft, for an app
-      description: |
-        As POST /v1/meals/parse with a photo, for an app's own token (scope `enrich:meals`), for no
-        person. Every food and amount the model supplied is an estimate, listed in each item's
-        `read.estimates` and the meal's `estimates`; show the draft to the user before keeping it.
-        The photo is read in memory and dropped: never stored. There's no grammar for photos, so
-        over the app's budget the answer is `rate_limited`.
-      tags: [Enrichment]
-      security: [{ oauth2: [enrich:meals] }]
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema: { $ref: "#/components/schemas/EnrichMealPhotoRequest" }
-            encoding:
-              image: { contentType: "image/jpeg, image/png, image/heic, image/heif, image/webp" }
-      responses:
-        "200":
-          description: The draft.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/MealDraft" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "422":
-          description: "`photo_unread`: the model couldn't read the photo, or photos are turned off here."
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Problem" }
-        "429": { $ref: "#/components/responses/RateLimited" }
-        "503":
-          description: "`photo_unread`: photos can't be read just now. Try again after `Retry-After` seconds."
-          headers:
-            Retry-After: { schema: { type: integer } }
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Problem" }
-
-  /v1/enrich/food-label:
-    post:
-      operationId: enrichFoodLabel
-      summary: Read a food label photo into a food draft, for an app
-      description: |
-        As POST /v1/foods/label, for an app's own token (scope `enrich:meals`), for no person: every
-        value in the draft is printed on the label and consistent with the rest of it, and nothing is
-        estimated. The photos are read in memory and dropped.
-      tags: [Enrichment]
-      security: [{ oauth2: [enrich:meals] }]
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema: { $ref: "#/components/schemas/FoodLabelReadRequest" }
-            encoding:
-              image: { contentType: "image/jpeg, image/png, image/heic, image/heif, image/webp" }
-              front: { contentType: "image/jpeg, image/png, image/heic, image/heif, image/webp" }
-      responses:
-        "200":
-          description: The draft.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/FoodDraft" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "422":
-          description: "`photo_unread`: the model couldn't read the photo, or photos are turned off here."
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Problem" }
-        "429": { $ref: "#/components/responses/RateLimited" }
-        "503":
-          description: "`photo_unread`: photos can't be read just now. Try again after `Retry-After` seconds."
-          headers:
-            Retry-After: { schema: { type: integer } }
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Problem" }
 
   /v1/webhooks:
     get:
@@ -3105,7 +2927,8 @@ components:
         metadata document. Request tokens for the resource `https://api.lifterclub.com` (RFC 8707).
         A confidential client may also take a token of its own with the client_credentials grant,
         which carries only app scopes and acts for no person: `catalogue:match` (`/v1/match`,
-        `/v1/match/foods`) and `enrich:workouts`, `enrich:meals` (`/v1/enrich/…`).
+        `/v1/match/foods`). The enrichment API's scopes, `enrich:workouts` and `enrich:meals`, are
+        for its own host, documented in enrich.yaml.
       flows:
         authorizationCode:
           authorizationUrl: https://api.lifterclub.com/oauth/authorize
@@ -3126,8 +2949,6 @@ components:
           tokenUrl: https://api.lifterclub.com/oauth/token
           scopes:
             catalogue:match: "An app's own token, for no person: match exercise and food names to the catalogue"
-            enrich:workouts: "An app's own token, for no person: read workout sentences and plans into drafts"
-            enrich:meals: "An app's own token, for no person: read meal sentences, meal photos and food labels into drafts"
 
   parameters:
     ID:
@@ -4210,28 +4031,6 @@ components:
             - { type: "null" }
         method: { type: string, enum: [user_phrase, exact, generic, search, none, saved_meal] }
         candidates: { type: array, items: { $ref: "#/components/schemas/FoodMatch" } }
-    EnrichTextRequest:
-      type: object
-      additionalProperties: false
-      required: [text]
-      properties:
-        text: { type: string, maxLength: 10000, description: "A workout sentence (up to 2000 characters) or a pasted plan." }
-        timezone: { type: string, description: "The IANA zone a day the text names is read in. UTC when left out." }
-        default_unit: { type: string, enum: [kg, lb], description: "The unit for a load stated without one. Left out, such a load has none." }
-    EnrichMealTextRequest:
-      type: object
-      additionalProperties: false
-      required: [text]
-      properties:
-        text: { type: string, maxLength: 1000 }
-        timezone: { type: string, description: "The IANA zone a day the text names is read in. UTC when left out." }
-    EnrichMealPhotoRequest:
-      type: object
-      required: [image]
-      properties:
-        image: { type: string, format: binary, description: "The photo: JPEG, PNG, HEIC, HEIF or WebP, up to 8 MB." }
-        text: { type: string, maxLength: 1000, description: "The user's own words about it, if any." }
-        timezone: { type: string, description: "The IANA zone a day the words name is read in. UTC when left out." }
     NameMatch:
       type: object
       required: [name, status, exercise, confidence, candidates]
