@@ -1,7 +1,7 @@
 # OWS MCP tool profile
 
 `tools.json` is the set of MCP tools offered over the Open Workout Schema, exactly as the reference
-server (Lifterclub) lists them: names, descriptions, input schemas and annotations, with the
+server (Health by Mighty) lists them: names, descriptions, input schemas and annotations, with the
 instructions and every error code a tool error's text can start with. It is generated from that
 server, and a test fails when the two differ.
 
@@ -23,7 +23,7 @@ server without them refuses it with `invalid_input`.
 official MCP SDK and an in-memory store.
 
 `instructions` are the core's, free of any product name; a server sends them as its MCP
-instructions and may add its own after them, as Lifterclub adds `extension_instructions`.
+instructions and may add its own after them, as Health by Mighty adds `extension_instructions`.
 `error_codes` lists each code with the profile that uses it and what a client should do.
 
 It is a *profile*, not a standard of its own: another server that offers these tools with these

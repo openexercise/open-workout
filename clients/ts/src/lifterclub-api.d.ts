@@ -2053,6 +2053,8 @@ export interface components {
             label_photos?: boolean;
             /** @description The apps show the workout log here. When false, Lifterclub's own apps hide workouts for a nutrition-first launch; the API still serves them. */
             workouts?: boolean;
+            /** @description The apps show the food log here. When false, Lifterclub's web app hides food, targets and meals for a workouts-only deployment; the API still serves them. Never false together with `workouts`. */
+            nutrition?: boolean;
             /** @description This server pushes the iOS app's Live Activity back to the clock when a rest ends (PUT /v1/live-activity). When false, start the activity without a push token. */
             live_activity_push?: boolean;
             /** @description Lifterclub's enrichment API and developer page are on here (docs/data-hub.md): show the link to /developer. */
@@ -2317,14 +2319,41 @@ export interface components {
         /** @description Parsed text, not saved. */
         Draft: {
             text: string;
-            /** @enum {unknown} */
-            method: "llm" | "fallback" | "none";
+            /**
+             * @description history: the text described the workout by an earlier one, whose exercises and sets were copied from the log, with the changes the text states (`reference`).
+             * @enum {unknown}
+             */
+            method: "llm" | "fallback" | "none" | "history";
             /** @description The day the text names; left out when it names none or the day couldn't be read. */
             date?: components["schemas"]["Date"];
             /** @description The words the text names the day with. */
             date_text?: string;
             exercises: components["schemas"]["DraftExercise"][];
             warnings: components["schemas"]["Warning"][];
+            reference?: components["schemas"]["DraftReference"];
+        };
+        /** @description The earlier workout the text describes this one by ("same as last tuesday", "5 lb more than last week on squat"). The draft's sets are copied from it; check them before saving. */
+        DraftReference: {
+            /** @description The words naming the earlier workout: a day, "last week" or "last time". */
+            when: string;
+            /** @description The whole workout; otherwise only the lifts named. */
+            is_whole: boolean;
+            /** @description The lifts named, with any change to their loads; a change with no text applies to every lift. */
+            exercises: {
+                text?: string;
+                /** @description Added to each working set's load in unit; negative for lighter. */
+                load_change?: number;
+                unit?: components["schemas"]["Unit"];
+            }[];
+            /** @description The workout copied, once found; absent with a reference_unfound warning. */
+            from?: {
+                /** Format: uuid */
+                workout_id: string;
+                /** Format: date-time */
+                started_at: string;
+                date: components["schemas"]["Date"];
+                title?: string;
+            };
         };
         DraftExercise: {
             text: string;
@@ -2823,13 +2852,16 @@ export interface components {
             status: components["schemas"]["MatchStatus"];
             exercise: components["schemas"]["Candidate"] | null;
             confidence: number;
-            /** @enum {unknown} */
-            method: "user_phrase" | "exact" | "trigram" | "none";
+            /**
+             * @description history: the exercise an earlier workout already had, copied into a draft.
+             * @enum {unknown}
+             */
+            method: "user_phrase" | "exact" | "trigram" | "none" | "history";
             candidates: components["schemas"]["Candidate"][];
         };
         Warning: {
             /** @enum {unknown} */
-            code: "llm_unavailable" | "llm_rejected" | "skipped_segment" | "could_not_parse" | "value_dropped" | "date_unread" | "relative_reference" | "llm_limited" | "label_inconsistent" | "prepared_column" | "region_unknown" | "serving_weight_unknown" | "name_unread" | "food_invalid";
+            code: "llm_unavailable" | "llm_rejected" | "skipped_segment" | "could_not_parse" | "value_dropped" | "date_unread" | "relative_reference" | "reference_unfound" | "change_not_applied" | "llm_limited" | "label_inconsistent" | "prepared_column" | "region_unknown" | "serving_weight_unknown" | "name_unread" | "food_invalid";
             detail?: string;
         };
         RecordList: {
