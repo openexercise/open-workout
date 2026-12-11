@@ -13,12 +13,16 @@
 //
 // The Workout schema is the Open Workout Schema document, whose sub-schemas live under $defs.
 // openapi-typescript lifts those into components (source, entry, set…) but also emits $defs as
-// a required property of Workout, so it's dropped here before conversion.
+// a required property of Workout, so it's dropped here before conversion. Fields with a default are
+// optional (defaultNonNullable: false), as a server may leave them out.
 import { existsSync } from 'node:fs'
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 
+import yaml from 'js-yaml'
 import openapiTS, { astToString } from 'openapi-typescript'
+
+import { bundleOFL, dropValidationOnly } from './ofl-bundle.mjs'
 
 function find(env, here, published) {
   const candidates = [
@@ -34,8 +38,17 @@ function find(env, here, published) {
   return spec
 }
 
-async function generate(spec, file, what) {
+async function generate(specURL, file, what) {
+  // The full API refers to the published OFL schemas; they're copied in first (scripts/ofl-bundle.mjs).
+  // Here they're in docs/ofl/v0; in open-workout, the publish script puts them in schema/ofl/v0.
+  const spec = yaml.load(await readFile(specURL, 'utf8'))
+  const inDocs = specURL.pathname.includes('/docs/openapi/')
+  bundleOFL(spec, new URL(inDocs ? '../ofl/v0/' : '../schema/ofl/v0/', specURL), inDocs ? '../ofl/v0/' : '../schema/ofl/v0/')
+  // The OFL core carries the published schemas whole, validation included; the types leave that out.
+  dropValidationOnly(spec.components?.schemas ?? {})
   const ast = await openapiTS(spec, {
+    cwd: specURL,
+    defaultNonNullable: false,
     transform(schemaObject) {
       if (schemaObject && typeof schemaObject === 'object' && '$defs' in schemaObject) {
         delete schemaObject.$defs

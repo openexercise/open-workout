@@ -830,7 +830,7 @@ components:
       name: id
       in: path
       required: true
-      schema: {type: string, format: uuid}
+      schema: {type: string}
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -936,45 +936,95 @@ components:
           type: array
           items: {$ref: "#/components/schemas/MealWebhook"}
     OFLExport:
+      title: 'Open Food Log v0: log'
       description: The log as the Open Food Log core promises it, an OFL v0 log document (https://openfoodlog.org/schema/v0/log.json). A server may add more of the person's record beside its keys.
       type: object
-      required: [exported_at, meals]
+      required:
+        - exported_at
+        - meals
       properties:
-        $schema: {type: string, const: "https://openfoodlog.org/schema/v0/log.json"}
-        exported_at: {type: string, format: date-time}
+        $schema:
+          const: https://openfoodlog.org/schema/v0/log.json
+        ofl_version:
+          $ref: '#/components/schemas/OFLFoodOflVersion'
+        exported_at:
+          type: string
+          format: date-time
         meals:
           description: Every meal in the log, newest first.
           type: array
-          items: {$ref: "#/components/schemas/Meal"}
+          items:
+            $ref: '#/components/schemas/Meal'
         foods:
-          description: The person's own foods that the meals name, so a reader elsewhere can resolve them.
+          description: 'The person''s own foods (usr:) that the meals and recipes name, so a reader elsewhere can resolve them. Catalogue and gtin: foods may be included too.'
           type: array
-          items: {$ref: "#/components/schemas/Food"}
+          items:
+            $ref: '#/components/schemas/Food'
         recipes:
-          description: The person's recipes, which the meals and saved meals may name.
+          description: The person's recipes. An export MUST include the recipes its meals name, and the foods their lines name.
           type: array
-          items: {$ref: "#/components/schemas/Recipe"}
+          items:
+            $ref: '#/components/schemas/Recipe'
         saved_meals:
-          description: Meals the person keeps to log again (OFL v0.2).
+          description: Meals the person keeps to log again (v0.2). An export MUST include the foods and recipes their items name.
           type: array
-          items: {$ref: "#/components/schemas/SavedMeal"}
+          items:
+            $ref: '#/components/schemas/SavedMeal'
+        targets:
+          $ref: '#/components/schemas/Targets'
+          description: The person's nutrition targets, current and past.
         deleted_meals:
-          description: Meals the person deleted, newest first, for a server that keeps them.
+          description: Meals the person deleted, newest first, for a server that keeps them until the account is deleted.
           type: array
           items:
             type: object
-            required: [deleted_at, meal]
+            required:
+              - deleted_at
+              - meal
+            additionalProperties: false
             properties:
-              deleted_at: {type: string, format: date-time}
-              meal: {$ref: "#/components/schemas/Meal"}
+              deleted_at:
+                type: string
+                format: date-time
+              meal:
+                $ref: '#/components/schemas/Meal'
     FoodAmount:
-      description: "How much, in the measure the person used (OFL v0.1 section 6). Cups and spoons are portions; serving is the food's declared label serving."
+      description: How much, in the measure the person used.
       type: object
-      required: [value, unit]
+      required:
+        - value
+        - unit
+      additionalProperties: false
       properties:
-        value: {type: number, exclusiveMinimum: 0}
-        unit: {type: string, enum: [g, kg, oz, lb, ml, l, fl_oz, portion, serving]}
-        portion: {type: string, description: "With unit portion, the id of one of the food's portions."}
+        value:
+          type: number
+          exclusiveMinimum: 0
+        unit:
+          enum:
+            - g
+            - kg
+            - oz
+            - lb
+            - ml
+            - l
+            - fl_oz
+            - portion
+            - serving
+          description: serving is the food's declared serving (label.serving) or a recipe's serving (yield_g / servings).
+        portion:
+          type: string
+          description: 'With unit portion: the id of one of the food''s portions.'
+      if:
+        properties:
+          unit:
+            const: portion
+      then:
+        required:
+          - portion
+      else:
+        not:
+          required:
+            - portion
     LogAgainInput:
       description: When a meal logged again was eaten, all optional; today when nothing is given.
       type: object
@@ -983,24 +1033,6 @@ components:
         eaten_at: {type: string, format: date-time}
         timezone: {type: string, description: The IANA zone the person ate in.}
         meal_type: {type: string, enum: [breakfast, lunch, dinner, snack], description: "The meal's type; the one it had when left out."}
-    FoodLine:
-      description: An ingredient of a recipe, or an item of a saved meal, shaped like an Open Food Log meal item without an ID.
-      type: object
-      required: [text, food]
-      properties:
-        text: {type: string}
-        food:
-          type: object
-          required: [id, name, match]
-          properties:
-            id: {type: [string, "null"]}
-            name: {type: string}
-            match: {type: string, enum: [catalogue, close, custom, unmatched, none]}
-        amount: {$ref: "#/components/schemas/FoodAmount"}
-        share: {type: number, exclusiveMinimum: 0, maximum: 1}
-        grams: {type: number, minimum: 0}
-        nutrients: {$ref: "#/components/schemas/FoodNutrients"}
-        notes: {type: string}
     RecipeInput:
       type: object
       required: [name, lines, servings]
@@ -1013,30 +1045,70 @@ components:
         instructions: {type: string, maxLength: 10000}
         notes: {type: string, maxLength: 2000}
     Recipe:
-      description: An Open Food Log recipe (https://openfoodlog.org/schema/v0/recipe.json).
+      title: 'Open Food Log v0: recipe'
+      description: An Open Food Log recipe (https://openfoodlog.org/schema/v0/recipe.json), as a server returns it.
       type: object
-      required: [$schema, ofl_version, id, name, lines, servings, nutrients_per_100g, nutrients_per_serving, source, updated_at]
+      required:
+        - id
+        - name
+        - lines
+        - servings
+        - $schema
+        - ofl_version
+        - nutrients_per_100g
+        - nutrients_per_serving
+        - source
+        - updated_at
+      additionalProperties: false
+      patternProperties:
+        ^x-: {}
       properties:
-        $schema: {type: string, const: "https://openfoodlog.org/schema/v0/recipe.json"}
-        ofl_version: {type: string}
-        id: {type: string, description: "recipe:…, the food_id a meal item names it by."}
-        name: {type: string}
-        notes: {type: string}
-        instructions: {type: string}
-        lines: {type: array, items: {$ref: "#/components/schemas/FoodLine"}}
-        servings: {type: number}
-        yield_g: {type: number}
-        cooking_yield_factor: {type: number}
-        nutrients_per_100g: {$ref: "#/components/schemas/FoodNutrients"}
-        nutrients_per_serving: {$ref: "#/components/schemas/FoodNutrients"}
+        $schema:
+          const: https://openfoodlog.org/schema/v0/recipe.json
+        ofl_version:
+          $ref: '#/components/schemas/OFLFoodOflVersion'
+        id:
+          type: string
+          pattern: ^[a-z][a-z0-9-]*:[A-Za-z0-9._-]+$
+          description: 'namespace:slug. recipe: is one person''s recipe, meaningful only inside the system that made it; a publisher uses its own namespace.'
+        name:
+          type: string
+          minLength: 1
+        notes:
+          type: string
+        instructions:
+          type: string
+          description: How to make it, as free text.
+        lines: {type: array, items: {$ref: "#/components/schemas/ItemWithFood"}}
+        servings:
+          type: number
+          exclusiveMinimum: 0
+          description: How many servings the whole makes. One serving weighs yield_g / servings.
+        yield_g:
+          type: number
+          exclusiveMinimum: 0
+          description: What the whole weighs when made (cooked pasta takes up water, a roast loses it). Absent means the lines' grams times cooking_yield_factor, or the lines' grams when there's no factor either.
+        cooking_yield_factor:
+          type: number
+          exclusiveMinimum: 0
+          description: Made weight over the lines' raw weight (0.75 for a roast that loses a quarter of its weight). Used only when yield_g is absent. Cooking changes weight; OFL doesn't adjust nutrients for what cooking destroys.
+        nutrients_per_100g:
+          $ref: '#/components/schemas/FoodNutrients'
+          description: 'Worked out from the lines: their summed nutrients × 100 / yield_g. A producer may include it; a reader may recompute it. A nutrient one line lacks is left out, since the sum would be a lower bound.'
+        nutrients_per_serving:
+          $ref: '#/components/schemas/FoodNutrients'
+          description: 'Worked out from the lines: their summed nutrients / servings, under the same rule.'
         source:
-          type: object
-          required: [kind, external_id]
-          properties:
-            kind: {type: string, enum: [app, mcp, api, import]}
-            client: {type: string}
-            external_id: {type: [string, "null"]}
-        updated_at: {type: string, format: date-time}
+          $ref: '#/components/schemas/OFLMealSource'
+        updated_at:
+          type: string
+          format: date-time
+        estimates:
+          description: JSON pointers to values inferred or assumed rather than given, as in a meal.
+          type: array
+          items:
+            type: string
+            pattern: ^(/[^/]*)*$
     RecipeList:
       type: object
       required: [recipes]
@@ -1056,29 +1128,61 @@ components:
           type: array
           description: "As on POST /v1/meals: items whose amount the person didn't give."
           items: {type: string, pattern: "^/items/[0-9]+/(amount|grams|nutrients)$"}
-        from_meal_id: {type: string, format: uuid, description: "A logged meal to save, its items as they were logged."}
+        from_meal_id: {type: string, description: "A logged meal to save, its items as they were logged."}
     SavedMeal:
-      description: An Open Food Log saved meal (https://openfoodlog.org/schema/v0/saved-meal.json; v0.2).
+      title: 'Open Food Log v0: saved meal'
+      description: An Open Food Log saved meal (https://openfoodlog.org/schema/v0/saved-meal.json), as a server returns it.
       type: object
-      required: [$schema, ofl_version, id, name, items, source, updated_at, estimates]
+      required:
+        - id
+        - name
+        - items
+        - $schema
+        - ofl_version
+        - source
+        - updated_at
+        - estimates
+      additionalProperties: false
+      patternProperties:
+        ^x-: {}
       properties:
-        $schema: {type: string, const: "https://openfoodlog.org/schema/v0/saved-meal.json"}
-        ofl_version: {type: string, description: "0.2: saved meals arrived then."}
-        id: {type: string, description: "saved:…"}
-        name: {type: string}
-        meal_type: {type: string, enum: [breakfast, lunch, dinner, snack]}
-        label: {type: string}
-        notes: {type: string}
-        items: {type: array, items: {$ref: "#/components/schemas/FoodLine"}, description: "grams and nutrients are what each counted when saved, a preview; logging counts again."}
+        $schema:
+          const: https://openfoodlog.org/schema/v0/saved-meal.json
+        ofl_version:
+          $ref: '#/components/schemas/OFLFoodOflVersion'
+        id:
+          type: string
+          pattern: ^[a-z][a-z0-9-]*:[A-Za-z0-9._-]+$
+          description: 'namespace:slug. saved: is one person''s saved meal, meaningful only inside the system that made it.'
+        name:
+          type: string
+          minLength: 1
+          description: What the person calls it; a sentence naming it logs it.
+        meal_type:
+          enum:
+            - breakfast
+            - lunch
+            - dinner
+            - snack
+          description: The meal type to log it as when the person names none.
+        label:
+          type: string
+          minLength: 1
+          description: A free label, as on a meal.
+        notes:
+          type: string
+        items: {type: array, items: {$ref: "#/components/schemas/ItemWithFood"}}
         source:
-          type: object
-          required: [kind, external_id]
-          properties:
-            kind: {type: string, enum: [app, mcp, api, import]}
-            client: {type: string}
-            external_id: {type: [string, "null"]}
-        updated_at: {type: string, format: date-time}
-        estimates: {type: array, items: {type: string}}
+          $ref: '#/components/schemas/OFLMealSource'
+        updated_at:
+          type: string
+          format: date-time
+        estimates:
+          description: JSON pointers to values inferred or assumed rather than given, as in a meal. An item whose amount is listed is logged with its amount marked estimated.
+          type: array
+          items:
+            type: string
+            pattern: ^(/[^/]*)*$
     SavedMealList:
       type: object
       required: [saved_meals]
@@ -1113,11 +1217,15 @@ components:
         estimates:
           type: array
           description: |
-            JSON pointers, as in an Open Food Log meal, to item values the person didn't give:
-            `/items/{index}/amount` (or its `grams` or `nutrients`) stores that item's amount, and what
-            is counted from it, as estimated. A draft's `meal` lists the amounts it assumed or read
-            from a photo; drop an item's pointer when the person gives its amount.
-          items: {type: string, pattern: "^/items/[0-9]+/(amount|grams|nutrients)$"}
+            JSON pointers (RFC 6901), as in an Open Food Log meal, to values the person didn't give, at
+            most 200 of up to 200 characters. `/items/{index}/amount` (or its `grams` or `nutrients`)
+            stores that item's amount, and what is counted from it, as estimated. A draft's `meal` lists
+            the amounts it assumed or read from a photo; drop an item's pointer when the person gives
+            its amount. Any other pointer is kept as given and read back: one into the meal
+            (`/eaten_at`) on the meal, one into an item (`/items/0/share`) with that item, even at a
+            member the server doesn't know. An index must name an item.
+          maxItems: 200
+          items: {type: string, maxLength: 200, pattern: "^(/([^~/]|~[01])*)+$"}
     MealItemsInput:
       type: object
       required: [items]
@@ -1150,51 +1258,225 @@ components:
         confidence: {type: [number, "null"], minimum: 0, maximum: 1}
         notes: {type: [string, "null"]}
     Meal:
-      description: An Open Food Log meal (https://openfoodlog.org/schema/v0/meal.json).
+      title: 'Open Food Log v0: meal'
+      description: An Open Food Log meal (https://openfoodlog.org/schema/v0/meal.json), as a server returns it.
       type: object
-      required: [$schema, ofl_version, id, date, logged_at, updated_at, source, items, estimates]
+      required:
+        - source
+        - items
+        - $schema
+        - ofl_version
+        - id
+        - date
+        - logged_at
+        - updated_at
+        - estimates
+      anyOf:
+        - required:
+            - eaten_at
+        - required:
+            - date
+      additionalProperties: false
+      patternProperties:
+        ^x-: {}
       properties:
-        $schema: {type: string, const: "https://openfoodlog.org/schema/v0/meal.json"}
-        ofl_version: {type: string, description: "The Open Food Log version, as MAJOR.MINOR: 0.4."}
-        id: {type: string, format: uuid}
-        eaten_at: {type: string, format: date-time}
-        date: {type: string, format: date}
-        timezone: {type: string, description: "The IANA zone the person ate in. Absent for meals logged before 2026-11-12."}
-        logged_at: {type: string, format: date-time, description: When it was recorded.}
-        meal_type: {type: string, enum: [breakfast, lunch, dinner, snack]}
-        label: {type: string, description: "The person's own name for the occasion."}
-        title: {type: string}
-        notes: {type: string}
-        recorded_by: {type: string, enum: [person, professional, app], description: Absent means the person.}
-        updated_at: {type: string, format: date-time}
+        $schema:
+          const: https://openfoodlog.org/schema/v0/meal.json
+        ofl_version:
+          $ref: '#/components/schemas/OFLFoodOflVersion'
+        id:
+          type: string
+          description: Assigned by the server that stores the meal.
+        eaten_at:
+          type: string
+          format: date-time
+          description: When it was eaten, with an offset.
+        date:
+          type: string
+          format: date
+          description: The person's local day, for a meal logged without a time. With eaten_at as well, it must be eaten_at's day in the person's time zone.
+        timezone:
+          type: string
+          pattern: ^(UTC|[A-Za-z]+(/[A-Za-z0-9_+-]+)+)$
+          description: The person's IANA time zone when they ate (America/Chicago), beside eaten_at's offset, so a reader can tell which local day the meal belongs to and keep it there across daylight-saving changes.
+        logged_at:
+          type: string
+          format: date-time
+          description: When the meal was recorded, with an offset, which may be long after eaten_at (a lunch logged that evening).
+        meal_type:
+          enum:
+            - breakfast
+            - lunch
+            - dinner
+            - snack
+        label:
+          type: string
+          minLength: 1
+          description: The person's own name for the occasion (pre-workout, second breakfast, iftar), beside or instead of meal_type. A reader that groups by the four meal types puts a meal with only a label under its own heading or with snacks.
+        title:
+          type: string
+        notes:
+          type: string
+        recorded_by:
+          enum:
+            - person
+            - professional
+            - app
+          description: 'Who recorded it: the person who ate it, a professional on their behalf (a dietitian, a coach, a clinic), or an app on its own (a smart scale, a meal service). Absent means the person.'
+        media:
+          description: Photos or other media of the meal that the producer keeps. OFL carries references, never the media itself; a producer that doesn't keep them leaves this out.
+          type: array
+          items:
+            type: object
+            required:
+              - url
+              - media_type
+            additionalProperties: false
+            properties:
+              url:
+                type: string
+                format: uri
+                description: Where the producer serves it; it may need the producer's authorization.
+              media_type:
+                type: string
+                pattern: ^[a-z]+/[A-Za-z0-9.+-]+$
+                description: e.g. image/jpeg.
+              taken_at:
+                type: string
+                format: date-time
+        updated_at:
+          type: string
+          format: date-time
+          description: When the stored record last changed, by the server's clock. For mirroring; absent from a document that was never stored.
         source:
-          type: object
-          required: [kind, external_id]
-          properties:
-            kind: {type: string, enum: [app, mcp, api, import]}
-            client: {type: string}
-            external_id: {type: [string, "null"]}
-        items: {type: array, items: {$ref: "#/components/schemas/MealItem"}}
-        estimates: {type: array, items: {type: string}, description: JSON pointers to values assumed rather than given.}
+          $ref: "#/components/schemas/OFLMealSource"
+        items: {type: array, items: {$ref: "#/components/schemas/LoggedMealItem"}}
+        estimates:
+          description: 'JSON pointers (RFC 6901) to values that were inferred or assumed rather than given: a size the person didn''t say, a weight read from a photo, a food''s numbers a model guessed.'
+          type: array
+          items:
+            type: string
+            pattern: ^(/[^/]*)*$
     MealItem:
+      description: An Open Food Log meal item (https://openfoodlog.org/schema/v0/meal.json), as recipes' lines and saved meals' items are too.
       type: object
-      required: [id, text, food]
+      required:
+        - text
+      additionalProperties: false
+      patternProperties:
+        ^x-: {}
       properties:
-        id: {type: string, format: uuid, description: "Edit it with PATCH /v1/meal-items/{id}."}
-        text: {type: string}
+        id:
+          type: string
+          description: Assigned by the server; used to edit the item.
+        text:
+          type: string
+          minLength: 1
+          description: What the person called it, in their words.
         food:
-          type: object
-          required: [id, name, match]
-          properties:
-            id: {type: [string, "null"]}
-            name: {type: string}
-            match: {type: string, enum: [catalogue, close, custom, unmatched, none], description: "catalogue and custom are confirmed; close and unmatched need confirming; none names no food."}
-        amount: {$ref: "#/components/schemas/FoodAmount"}
-        share: {type: number, exclusiveMinimum: 0, maximum: 1, description: "The person's part of a shared dish: amount is the whole, grams and nutrients their part."}
-        grams: {type: number, minimum: 0, description: "Absent when the amount can't be weighed: a drink known per 100 ml, a supplement known per serving."}
-        nutrients: {$ref: "#/components/schemas/FoodNutrients", description: As counted when logged; absent until the food is confirmed or when it couldn't be counted.}
-        confidence: {type: number, minimum: 0, maximum: 1}
-        notes: {type: string}
+          $ref: "#/components/schemas/OFLMealFood"
+        amount:
+          $ref: "#/components/schemas/FoodAmount"
+        grams:
+          type: number
+          minimum: 0
+          description: The amount as a weight, worked out from amount and the food's portions, density or label (section 6 of the spec); with share, this person's part of it. Absent when the amount can't be weighed (a drink known only per 100 ml, a supplement).
+        share:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 1
+          description: 'For a dish shared with others: the part of amount this person ate (0.25 for a quarter of a pizza). grams and nutrients are already this person''s part, amount × share.'
+        nutrients:
+          $ref: '#/components/schemas/FoodNutrients'
+          description: What this item held, as counted when it was logged. It does not change when the food's record later does. A key left out is unknown, never zero.
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: How sure the producer is of the item as recorded (its food and amount), 0 to 1, as a photo or a model reports it. It doesn't replace estimates, and two producers' confidences can't be compared.
+        notes:
+          type: string
+    ItemWithFood:
+      description: An item as a server returns it in a recipe's lines or a saved meal's items, naming its food.
+      type: object
+      required:
+        - text
+        - food
+      additionalProperties: false
+      patternProperties:
+        ^x-: {}
+      properties:
+        id:
+          type: string
+          description: Assigned by the server; used to edit the item.
+        text:
+          type: string
+          minLength: 1
+          description: What the person called it, in their words.
+        food:
+          $ref: "#/components/schemas/OFLMealFood"
+        amount:
+          $ref: "#/components/schemas/FoodAmount"
+        grams:
+          type: number
+          minimum: 0
+          description: The amount as a weight, worked out from amount and the food's portions, density or label (section 6 of the spec); with share, this person's part of it. Absent when the amount can't be weighed (a drink known only per 100 ml, a supplement).
+        share:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 1
+          description: 'For a dish shared with others: the part of amount this person ate (0.25 for a quarter of a pizza). grams and nutrients are already this person''s part, amount × share.'
+        nutrients:
+          $ref: '#/components/schemas/FoodNutrients'
+          description: What this item held, as counted when it was logged. It does not change when the food's record later does. A key left out is unknown, never zero.
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: How sure the producer is of the item as recorded (its food and amount), 0 to 1, as a photo or a model reports it. It doesn't replace estimates, and two producers' confidences can't be compared.
+        notes:
+          type: string
+    LoggedMealItem:
+      description: A logged meal's item, with its ID (edit it with PATCH /v1/meal-items/{id}) and food.
+      type: object
+      required:
+        - text
+        - id
+        - food
+      additionalProperties: false
+      patternProperties:
+        ^x-: {}
+      properties:
+        id:
+          type: string
+          description: Assigned by the server; used to edit the item.
+        text:
+          type: string
+          minLength: 1
+          description: What the person called it, in their words.
+        food:
+          $ref: "#/components/schemas/OFLMealFood"
+        amount:
+          $ref: "#/components/schemas/FoodAmount"
+        grams:
+          type: number
+          minimum: 0
+          description: The amount as a weight, worked out from amount and the food's portions, density or label (section 6 of the spec); with share, this person's part of it. Absent when the amount can't be weighed (a drink known only per 100 ml, a supplement).
+        share:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 1
+          description: 'For a dish shared with others: the part of amount this person ate (0.25 for a quarter of a pizza). grams and nutrients are already this person''s part, amount × share.'
+        nutrients:
+          $ref: '#/components/schemas/FoodNutrients'
+          description: What this item held, as counted when it was logged. It does not change when the food's record later does. A key left out is unknown, never zero.
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: How sure the producer is of the item as recorded (its food and amount), 0 to 1, as a photo or a model reports it. It doesn't replace estimates, and two producers' confidences can't be compared.
+        notes:
+          type: string
     MealTotals:
       description: The items' nutrients added up. is_complete is false when an item has none, so they're a lower bound.
       type: object
@@ -1213,7 +1495,7 @@ components:
             type: object
             required: [item_id, text, candidates]
             properties:
-              item_id: {type: string, format: uuid}
+              item_id: {type: string}
               text: {type: string}
               candidates: {type: array, items: {$ref: "#/components/schemas/FoodMatch"}}
         totals: {$ref: "#/components/schemas/MealTotals", description: "Left out when the person asked not to see numbers."}
@@ -1252,36 +1534,13 @@ components:
       properties:
         deleted_at: {type: string, format: date-time}
         restore_until: {type: string, format: date-time}
-    Target:
-      description: One target of an Open Food Log targets document (https://openfoodlog.org/schema/v0/targets.json).
-      type: object
-      required: [nutrient, per, effective_from, set_by]
-      properties:
-        id: {type: string, format: uuid, description: Assigned by the server; send it back to keep the target.}
-        nutrient: {type: string, description: "A nutrient key, as in `FoodNutrients`."}
-        per: {type: string, enum: [day, meal], description: "day: the total of the user's local day. meal: each meal on its own."}
-        meal_type: {type: string, enum: [breakfast, lunch, dinner, snack], description: "With `per: meal`, only meals of this type; absent means every meal."}
-        min: {type: number, minimum: 0, description: "At least this much, in the nutrient's unit."}
-        max: {type: number, minimum: 0, description: At most this much.}
-        target: {type: number, minimum: 0, description: "About this much. Alone, it's met within `tolerance_percent` either way; with `min` or `max`, those decide."}
-        tolerance_percent: {type: number, minimum: 0, maximum: 100, description: "For a lone `target`: how far either side still counts as met; 10 when absent."}
-        weekdays:
-          description: ISO weekdays it applies on, 1 Monday to 7 Sunday; absent means every day.
-          type: array
-          minItems: 1
-          uniqueItems: true
-          items: {type: integer, minimum: 1, maximum: 7}
-        effective_from: {type: string, format: date, description: The first local day it applies.}
-        effective_to: {type: string, format: date, description: The last local day it applies; absent means until replaced.}
-        set_by: {type: string, enum: [person, professional, app_suggestion]}
-        note: {type: string, maxLength: 2000}
     TargetInput:
       description: A target to save; `effective_from` defaults to today and `set_by` to `person`.
       type: object
       required: [nutrient, per]
       anyOf: [{required: [min]}, {required: [max]}, {required: [target]}]
       properties:
-        id: {type: string, format: uuid, description: Assigned by the server; send it back to keep the target.}
+        id: {type: string, description: Assigned by the server; send it back to keep the target.}
         nutrient: {type: string, description: "A nutrient key, as in `FoodNutrients`."}
         per: {type: string, enum: [day, meal], description: "day: the total of the user's local day. meal: each meal on its own."}
         meal_type: {type: string, enum: [breakfast, lunch, dinner, snack], description: "With `per: meal`, only meals of this type; absent means every meal."}
@@ -1300,14 +1559,28 @@ components:
         set_by: {type: string, enum: [person, professional, app_suggestion]}
         note: {type: string, maxLength: 2000}
     Targets:
+      title: 'Open Food Log v0: targets'
       description: An Open Food Log targets document (https://openfoodlog.org/schema/v0/targets.json).
       type: object
-      required: [$schema, ofl_version, targets]
+      required:
+        - targets
+        - $schema
+        - ofl_version
+      additionalProperties: false
+      patternProperties:
+        ^x-: {}
       properties:
-        $schema: {type: string, const: "https://openfoodlog.org/schema/v0/targets.json"}
-        ofl_version: {type: string, pattern: "^0\\.[0-9]+$", description: "The Open Food Log version, as MAJOR.MINOR: 0.4."}
-        updated_at: {type: string, format: date-time}
-        targets: {type: array, items: {$ref: "#/components/schemas/Target"}}
+        $schema:
+          const: https://openfoodlog.org/schema/v0/targets.json
+        ofl_version:
+          $ref: '#/components/schemas/OFLFoodOflVersion'
+        updated_at:
+          type: string
+          format: date-time
+        targets:
+          type: array
+          items:
+            $ref: "#/components/schemas/Target"
     TargetsInput:
       type: object
       required: [targets]
@@ -1325,10 +1598,10 @@ components:
       type: object
       required: [target_id, nutrient, per, is_complete, status]
       properties:
-        target_id: {type: string, format: uuid}
+        target_id: {type: string}
         nutrient: {type: string}
         per: {type: string, enum: [day, meal]}
-        meal_id: {type: string, format: uuid, description: "For `per: meal`."}
+        meal_id: {type: string, description: "For `per: meal`."}
         meal_type: {type: string, enum: [breakfast, lunch, dinner, snack]}
         total: {type: number, description: Absent when nothing logged has the nutrient.}
         is_complete: {type: boolean, description: "False when something logged lacks the nutrient, no meal was logged, or the day isn't over: `total` is a lower bound."}
@@ -1361,102 +1634,276 @@ components:
             type: object
             required: [target_id, nutrient, per, applied, met]
             properties:
-              target_id: {type: string, format: uuid}
+              target_id: {type: string}
               nutrient: {type: string}
               per: {type: string, enum: [day, meal]}
               applied: {type: integer, minimum: 0}
               met: {type: integer, minimum: 0}
         days_at_target: {type: integer, minimum: 0, description: Days where every target that applied was met. Absent when calm_mode is true.}
     FoodNutrients:
-      description: Amounts keyed by nutrient, each in the unit its key ends in (https://openfoodlog.org/nutrients/). A key left out is unknown, never zero.
+      description: Amounts keyed by nutrient, each in the unit its key names (nutrients.json). A key left out is unknown, never zero. x- keys are a producer's own (x-<vendor>-<name>_<unit>).
       type: object
       additionalProperties: false
+      patternProperties:
+        ^x-[a-z0-9_-]+$:
+          type: number
+          minimum: 0
       properties:
-        energy_kcal: {type: number, minimum: 0}
-        energy_kj: {type: number, minimum: 0}
-        protein_g: {type: number, minimum: 0}
-        tryptophan_g: {type: number, minimum: 0}
-        threonine_g: {type: number, minimum: 0}
-        isoleucine_g: {type: number, minimum: 0}
-        leucine_g: {type: number, minimum: 0}
-        lysine_g: {type: number, minimum: 0}
-        methionine_g: {type: number, minimum: 0}
-        cystine_g: {type: number, minimum: 0}
-        phenylalanine_g: {type: number, minimum: 0}
-        tyrosine_g: {type: number, minimum: 0}
-        valine_g: {type: number, minimum: 0}
-        arginine_g: {type: number, minimum: 0}
-        histidine_g: {type: number, minimum: 0}
-        alanine_g: {type: number, minimum: 0}
-        aspartic_acid_g: {type: number, minimum: 0}
-        glutamic_acid_g: {type: number, minimum: 0}
-        glycine_g: {type: number, minimum: 0}
-        proline_g: {type: number, minimum: 0}
-        serine_g: {type: number, minimum: 0}
-        fat_g: {type: number, minimum: 0}
-        saturated_fat_g: {type: number, minimum: 0}
-        monounsaturated_fat_g: {type: number, minimum: 0}
-        polyunsaturated_fat_g: {type: number, minimum: 0}
-        trans_fat_g: {type: number, minimum: 0}
-        la_g: {type: number, minimum: 0}
-        ala_g: {type: number, minimum: 0}
-        epa_g: {type: number, minimum: 0}
-        dpa_g: {type: number, minimum: 0}
-        dha_g: {type: number, minimum: 0}
-        cholesterol_mg: {type: number, minimum: 0}
-        carbohydrate_g: {type: number, minimum: 0}
-        carbohydrate_available_g: {type: number, minimum: 0}
-        fiber_g: {type: number, minimum: 0}
-        sugars_g: {type: number, minimum: 0}
-        added_sugars_g: {type: number, minimum: 0}
-        sucrose_g: {type: number, minimum: 0}
-        glucose_g: {type: number, minimum: 0}
-        fructose_g: {type: number, minimum: 0}
-        lactose_g: {type: number, minimum: 0}
-        maltose_g: {type: number, minimum: 0}
-        galactose_g: {type: number, minimum: 0}
-        starch_g: {type: number, minimum: 0}
-        polyols_g: {type: number, minimum: 0}
-        sodium_mg: {type: number, minimum: 0}
-        salt_g: {type: number, minimum: 0}
-        potassium_mg: {type: number, minimum: 0}
-        calcium_mg: {type: number, minimum: 0}
-        iron_mg: {type: number, minimum: 0}
-        magnesium_mg: {type: number, minimum: 0}
-        phosphorus_mg: {type: number, minimum: 0}
-        zinc_mg: {type: number, minimum: 0}
-        copper_mg: {type: number, minimum: 0}
-        manganese_mg: {type: number, minimum: 0}
-        selenium_ug: {type: number, minimum: 0}
-        iodine_ug: {type: number, minimum: 0}
-        chromium_ug: {type: number, minimum: 0}
-        molybdenum_ug: {type: number, minimum: 0}
-        chloride_mg: {type: number, minimum: 0}
-        fluoride_ug: {type: number, minimum: 0}
-        vitamin_a_rae_ug: {type: number, minimum: 0}
-        retinol_ug: {type: number, minimum: 0}
-        beta_carotene_ug: {type: number, minimum: 0}
-        alpha_carotene_ug: {type: number, minimum: 0}
-        beta_cryptoxanthin_ug: {type: number, minimum: 0}
-        lycopene_ug: {type: number, minimum: 0}
-        lutein_zeaxanthin_ug: {type: number, minimum: 0}
-        vitamin_c_mg: {type: number, minimum: 0}
-        vitamin_d_ug: {type: number, minimum: 0}
-        vitamin_e_mg: {type: number, minimum: 0}
-        vitamin_k_ug: {type: number, minimum: 0}
-        thiamin_mg: {type: number, minimum: 0}
-        riboflavin_mg: {type: number, minimum: 0}
-        niacin_mg: {type: number, minimum: 0}
-        pantothenic_acid_mg: {type: number, minimum: 0}
-        vitamin_b6_mg: {type: number, minimum: 0}
-        biotin_ug: {type: number, minimum: 0}
-        folate_dfe_ug: {type: number, minimum: 0}
-        folic_acid_ug: {type: number, minimum: 0}
-        vitamin_b12_ug: {type: number, minimum: 0}
-        choline_mg: {type: number, minimum: 0}
-        caffeine_mg: {type: number, minimum: 0}
-        alcohol_g: {type: number, minimum: 0}
-        water_g: {type: number, minimum: 0}
+        energy_kcal:
+          type: number
+          minimum: 0
+        energy_kj:
+          type: number
+          minimum: 0
+        protein_g:
+          type: number
+          minimum: 0
+        tryptophan_g:
+          type: number
+          minimum: 0
+        threonine_g:
+          type: number
+          minimum: 0
+        isoleucine_g:
+          type: number
+          minimum: 0
+        leucine_g:
+          type: number
+          minimum: 0
+        lysine_g:
+          type: number
+          minimum: 0
+        methionine_g:
+          type: number
+          minimum: 0
+        cystine_g:
+          type: number
+          minimum: 0
+        phenylalanine_g:
+          type: number
+          minimum: 0
+        tyrosine_g:
+          type: number
+          minimum: 0
+        valine_g:
+          type: number
+          minimum: 0
+        arginine_g:
+          type: number
+          minimum: 0
+        histidine_g:
+          type: number
+          minimum: 0
+        alanine_g:
+          type: number
+          minimum: 0
+        aspartic_acid_g:
+          type: number
+          minimum: 0
+        glutamic_acid_g:
+          type: number
+          minimum: 0
+        glycine_g:
+          type: number
+          minimum: 0
+        proline_g:
+          type: number
+          minimum: 0
+        serine_g:
+          type: number
+          minimum: 0
+        fat_g:
+          type: number
+          minimum: 0
+        saturated_fat_g:
+          type: number
+          minimum: 0
+        monounsaturated_fat_g:
+          type: number
+          minimum: 0
+        polyunsaturated_fat_g:
+          type: number
+          minimum: 0
+        trans_fat_g:
+          type: number
+          minimum: 0
+        la_g:
+          type: number
+          minimum: 0
+        ala_g:
+          type: number
+          minimum: 0
+        epa_g:
+          type: number
+          minimum: 0
+        dpa_g:
+          type: number
+          minimum: 0
+        dha_g:
+          type: number
+          minimum: 0
+        cholesterol_mg:
+          type: number
+          minimum: 0
+        carbohydrate_g:
+          type: number
+          minimum: 0
+        carbohydrate_available_g:
+          type: number
+          minimum: 0
+        fiber_g:
+          type: number
+          minimum: 0
+        sugars_g:
+          type: number
+          minimum: 0
+        added_sugars_g:
+          type: number
+          minimum: 0
+        sucrose_g:
+          type: number
+          minimum: 0
+        glucose_g:
+          type: number
+          minimum: 0
+        fructose_g:
+          type: number
+          minimum: 0
+        lactose_g:
+          type: number
+          minimum: 0
+        maltose_g:
+          type: number
+          minimum: 0
+        galactose_g:
+          type: number
+          minimum: 0
+        starch_g:
+          type: number
+          minimum: 0
+        polyols_g:
+          type: number
+          minimum: 0
+        sodium_mg:
+          type: number
+          minimum: 0
+        salt_g:
+          type: number
+          minimum: 0
+        potassium_mg:
+          type: number
+          minimum: 0
+        calcium_mg:
+          type: number
+          minimum: 0
+        iron_mg:
+          type: number
+          minimum: 0
+        magnesium_mg:
+          type: number
+          minimum: 0
+        phosphorus_mg:
+          type: number
+          minimum: 0
+        zinc_mg:
+          type: number
+          minimum: 0
+        copper_mg:
+          type: number
+          minimum: 0
+        manganese_mg:
+          type: number
+          minimum: 0
+        selenium_ug:
+          type: number
+          minimum: 0
+        iodine_ug:
+          type: number
+          minimum: 0
+        chromium_ug:
+          type: number
+          minimum: 0
+        molybdenum_ug:
+          type: number
+          minimum: 0
+        chloride_mg:
+          type: number
+          minimum: 0
+        fluoride_ug:
+          type: number
+          minimum: 0
+        vitamin_a_rae_ug:
+          type: number
+          minimum: 0
+        retinol_ug:
+          type: number
+          minimum: 0
+        beta_carotene_ug:
+          type: number
+          minimum: 0
+        alpha_carotene_ug:
+          type: number
+          minimum: 0
+        beta_cryptoxanthin_ug:
+          type: number
+          minimum: 0
+        lycopene_ug:
+          type: number
+          minimum: 0
+        lutein_zeaxanthin_ug:
+          type: number
+          minimum: 0
+        vitamin_c_mg:
+          type: number
+          minimum: 0
+        vitamin_d_ug:
+          type: number
+          minimum: 0
+        vitamin_e_mg:
+          type: number
+          minimum: 0
+        vitamin_k_ug:
+          type: number
+          minimum: 0
+        thiamin_mg:
+          type: number
+          minimum: 0
+        riboflavin_mg:
+          type: number
+          minimum: 0
+        niacin_mg:
+          type: number
+          minimum: 0
+        pantothenic_acid_mg:
+          type: number
+          minimum: 0
+        vitamin_b6_mg:
+          type: number
+          minimum: 0
+        biotin_ug:
+          type: number
+          minimum: 0
+        folate_dfe_ug:
+          type: number
+          minimum: 0
+        folic_acid_ug:
+          type: number
+          minimum: 0
+        vitamin_b12_ug:
+          type: number
+          minimum: 0
+        choline_mg:
+          type: number
+          minimum: 0
+        caffeine_mg:
+          type: number
+          minimum: 0
+        alcohol_g:
+          type: number
+          minimum: 0
+        water_g:
+          type: number
+          minimum: 0
     FoodPortion:
       description: A named measure and what one weighs.
       type: object
@@ -1467,124 +1914,318 @@ components:
         grams: {type: number, exclusiveMinimum: 0, maximum: 5000}
         is_default: {type: boolean, description: The amount to assume when a person names the food without one. At most one.}
     Food:
+      title: 'Open Food Log v0: food'
       description: An Open Food Log food (https://openfoodlog.org/schema/v0/food.json).
       type: object
-      required: [id, name, kind, nutrients_per_100g]
+      required:
+        - id
+        - name
+        - kind
+        - nutrients_per_100g
+      additionalProperties: false
+      patternProperties:
+        ^x-: {}
       properties:
-        ofl_version: {type: string, description: "On a food read alone (GET /v1/foods/{id}): the Open Food Log version, 0.4."}
-        id: {type: string}
-        name: {type: string}
-        kind: {type: string, enum: [generic, branded, custom], description: "branded: a packaged product."}
-        status:
+        $schema:
+          const: https://openfoodlog.org/schema/v0/food.json
+        ofl_version:
+          $ref: "#/components/schemas/OFLFoodOflVersion"
+        id:
           type: string
-          enum: [active, deprecated, replaced]
-          description: "deprecated: one of the user's own foods they deleted, still read because meals may name it. Left out when active."
-        brand: {type: string}
-        gtin: {type: array, items: {type: string, pattern: "^[0-9]{14}$"}}
+          pattern: ^[a-z][a-z0-9-]*:[A-Za-z0-9._-]+$
+          description: 'namespace:slug. ofc: is the Open Food Catalogue; gtin: is a packaged product by its GTIN as 14 digits; usr: is one person''s own food and recipe: one person''s recipe, each meaningful only where it was made.'
+        name:
+          type: string
+          minLength: 1
+          description: The canonical name, in English for the catalogue.
+        kind:
+          enum:
+            - generic
+            - branded
+            - restaurant
+            - custom
+            - supplement
+          description: 'generic: a food as such (a raw egg). branded: a packaged product from a product database. restaurant: a dish as one restaurant serves it. custom: a person''s own food, which may carry gtin and brand for a product they entered (v0.3). supplement: a dietary supplement, dosed per serving (label.nutrients_per_serving) rather than weighed.'
+        brand:
+          type: string
+        gtin:
+          type: array
+          description: Barcodes the product is sold under, as 14 digits (shorter codes zero-padded on the left). On a custom food (v0.3), the codes the person gave it, which resolve to it for that person first (section 3).
+          items:
+            type: string
+            pattern: ^[0-9]{14}$
         aliases:
           type: array
           items:
             type: object
-            required: [name, kind]
+            required:
+              - name
+              - kind
+            additionalProperties: false
             properties:
-              name: {type: string}
-              kind: {type: string, enum: [common]}
-        nutrients_basis:
+              name:
+                type: string
+                minLength: 1
+              kind:
+                enum:
+                  - common
+                  - regional
+                  - brand
+                  - legacy
+                description: 'How far a matcher may trust it: legacy names only suggest.'
+              locale:
+                type: string
+                description: BCP 47 tag, for a regional name.
+        status:
+          enum:
+            - active
+            - deprecated
+            - replaced
+          default: active
+        replaced_by:
           type: string
-          enum: ["100g", "100ml", "serving"]
-          description: "Which values the source declared: per 100 g (the default when left out), or per 100 ml for a drink, whose nutrients_per_100g is then {} and which is logged by volume or servings."
-        nutrients_per_100g: {$ref: "#/components/schemas/FoodNutrients"}
-        nutrients_per_100ml: {$ref: "#/components/schemas/FoodNutrients"}
-        x-nutrients_per_100ml: {$ref: "#/components/schemas/FoodNutrients", deprecated: true, description: "Deprecated: nutrients_per_100ml. Sent beside it until the next release."}
-        x-serving_ml: {type: number, exclusiveMinimum: 0, deprecated: true, description: "Deprecated: label.serving.ml. A drink's serving in millilitres, sent until the next release."}
-        density_g_per_ml: {type: number, exclusiveMinimum: 0}
+        previous_ids:
+          type: array
+          items:
+            type: string
+        nutrients_basis:
+          enum:
+            - 100g
+            - 100ml
+            - serving
+          default: 100g
+          description: 'Which set of values the source declared: per 100 g (nutrients_per_100g), per 100 ml (nutrients_per_100ml, as drinks'' labels give them) or per serving (label.nutrients_per_serving, as supplements'' labels give them). The other sets, where present, were worked out from it.'
+        nutrients_per_100g:
+          $ref: "#/components/schemas/FoodNutrients"
+          description: What 100 g of the food holds, as eaten in the state the name says (raw, cooked, dry). A nutrient left out is unknown, never zero. Empty ({}) when the food's values are known only per 100 ml or per serving and it can't be weighed.
+        nutrients_per_100ml:
+          $ref: "#/components/schemas/FoodNutrients"
+          description: What 100 ml of the food holds, for a drink labelled that way. With density_g_per_ml, nutrients_per_100g should be given too (these divided by the density).
+        density_g_per_ml:
+          type: number
+          exclusiveMinimum: 0
+          description: Grams per millilitre, so an amount in ml or fl oz can be weighed. Leave it out when it isn't known.
         portions:
           type: array
-          items: {$ref: "#/components/schemas/FoodPortion"}
-        label: {$ref: "#/components/schemas/FoodLabel"}
+          description: 'Named measures with their weight: ''1 large'' egg is 50 g, ''1 cup'' of oats 81 g. Cups and spoons are portions, because what they weigh depends on the food.'
+          items:
+            $ref: "#/components/schemas/OFLFoodPortion"
+        label:
+          $ref: "#/components/schemas/FoodLabel"
         category:
+          description: What kind of food it is, in a named scheme.
           type: object
-          required: [name, basis]
+          required:
+            - name
+            - basis
+          additionalProperties: false
           properties:
-            name: {type: string}
-            code: {type: string}
-            scheme: {type: string, description: "fdc, gpc, off or a producer's own."}
-            basis: {$ref: "#/components/schemas/AttributeBasis"}
+            name:
+              type: string
+              minLength: 1
+              description: e.g. Dairy and Egg Products.
+            code:
+              type: string
+              description: The category's code in the scheme, where it has one.
+            scheme:
+              type: string
+              description: 'Whose categories: fdc (FoodData Central food categories), gpc (GS1 Global Product Classification), off (Open Food Facts), or a producer''s own x-<vendor>.'
+            basis:
+              $ref: "#/components/schemas/AttributeBasis"
         allergens:
+          description: 'Allergens the food contains or may contain. An allergen not listed is unknown, never absent: OFL has no way to say a food is free of one.'
           type: array
-          description: "Allergens it contains or may contain. One not listed is unknown, never absent."
           items:
             type: object
-            required: [allergen, presence, basis]
+            required:
+              - allergen
+              - presence
+              - basis
+            additionalProperties: false
             properties:
-              allergen: {type: string, enum: [gluten, wheat, crustaceans, molluscs, eggs, fish, peanuts, soybeans, milk, tree_nuts, celery, mustard, sesame, sulphites, lupin]}
-              presence: {type: string, enum: [contains, may_contain]}
-              basis: {$ref: "#/components/schemas/AttributeBasis"}
+              allergen:
+                $ref: "#/components/schemas/OFLFoodAllergen"
+              presence:
+                enum:
+                  - contains
+                  - may_contain
+                description: may_contain is a precautionary statement ('may contain traces of').
+              basis:
+                $ref: "#/components/schemas/AttributeBasis"
         diet_flags:
+          description: Diets the food suits. A flag not listed is unknown, never a no.
           type: array
-          description: Diets it suits. A flag not listed is unknown.
           items:
             type: object
-            required: [flag, basis]
+            required:
+              - flag
+              - basis
+            additionalProperties: false
             properties:
-              flag: {type: string, description: "vegan, vegetarian, gluten_free, dairy_free, halal, kosher, organic, or x-<vendor>-<flag>."}
-              certified_by: {type: string}
-              basis: {$ref: "#/components/schemas/AttributeBasis"}
+              flag:
+                anyOf:
+                  - enum:
+                      - vegan
+                      - vegetarian
+                      - gluten_free
+                      - dairy_free
+                      - halal
+                      - kosher
+                      - organic
+                  - type: string
+                    pattern: ^x-[a-z0-9]+-[a-z0-9_-]+$
+              certified_by:
+                type: string
+                description: The body that certified it, for a certified claim.
+              basis:
+                $ref: "#/components/schemas/AttributeBasis"
         ingredients_text:
+          description: The ingredients list as the label prints it.
           type: object
-          required: [text, basis]
+          required:
+            - text
+            - basis
+          additionalProperties: false
           properties:
-            text: {type: string}
-            locale: {type: string}
-            basis: {$ref: "#/components/schemas/AttributeBasis"}
+            text:
+              type: string
+              minLength: 1
+            locale:
+              type: string
+              description: BCP 47 tag of the text's language.
+            basis:
+              $ref: "#/components/schemas/AttributeBasis"
         glycemic_index:
+          description: The food's glycemic index, against glucose = 100 unless reference says otherwise.
           type: object
-          required: [value, basis]
+          required:
+            - value
+            - basis
+          additionalProperties: false
           properties:
-            value: {type: number, minimum: 0}
-            reference: {type: string, enum: [glucose, white_bread]}
-            source: {type: string}
-            basis: {$ref: "#/components/schemas/AttributeBasis"}
+            value:
+              type: number
+              minimum: 0
+            reference:
+              enum:
+                - glucose
+                - white_bread
+              default: glucose
+            source:
+              type: string
+              description: Where the value comes from, e.g. the International Tables of Glycemic Index (2021).
+            basis:
+              $ref: "#/components/schemas/AttributeBasis"
         glycemic_load:
+          description: 'The glycemic load of a stated weight of the food: GI × available carbohydrate in that weight / 100.'
           type: object
-          required: [value, grams, basis]
+          required:
+            - value
+            - grams
+            - basis
+          additionalProperties: false
           properties:
-            value: {type: number, minimum: 0}
-            grams: {type: number, exclusiveMinimum: 0}
-            source: {type: string}
-            basis: {$ref: "#/components/schemas/AttributeBasis"}
+            value:
+              type: number
+              minimum: 0
+            grams:
+              type: number
+              exclusiveMinimum: 0
+              description: The weight the load is for, usually a serving.
+            source:
+              type: string
+            basis:
+              $ref: "#/components/schemas/AttributeBasis"
         identifiers:
           type: object
+          description: The food's IDs in other databases.
+          additionalProperties: false
+          patternProperties:
+            ^x-: {}
           properties:
-            fdc_id: {type: integer, description: USDA FoodData Central's ID.}
-            off_code: {type: string, description: "The Open Food Facts product code, for a gtin: food looked up there."}
+            fdc_id:
+              type: integer
+              description: USDA FoodData Central.
+            off_code:
+              type: string
+              description: Open Food Facts product code.
+            dsld_id:
+              type: integer
+              description: NIH Dietary Supplement Label Database label ID, for a supplement.
         provenance:
-          type: object
-          required: [sources, review]
-          properties:
-            sources: {type: array, items: {type: object}}
-            generated: {type: array, items: {type: string}, description: JSON pointers to values a model suggested.}
-            review: {type: string, enum: [unreviewed, reviewed]}
+          $ref: "#/components/schemas/OFLFoodProvenance"
+      allOf:
+        - if:
+            properties:
+              nutrients_basis:
+                const: 100ml
+            required:
+              - nutrients_basis
+          then:
+            required:
+              - nutrients_per_100ml
+        - if:
+            properties:
+              nutrients_basis:
+                const: serving
+            required:
+              - nutrients_basis
+          then:
+            required:
+              - label
+            properties:
+              label:
+                required:
+                  - serving
+                  - nutrients_per_serving
     FoodLabel:
-      description: "What a package's nutrition label declares, as printed. region decides what carbohydrate means: us and ca total (fibre included), eu, uk and au available (without it)."
+      description: What the package's nutrition label declares, kept as printed. Its numbers are declared; nutrients_per_100g may be worked out from them.
       type: object
-      required: [region]
+      required:
+        - region
+      additionalProperties: false
+      patternProperties:
+        ^x-: {}
       properties:
-        region: {type: string, enum: [us, eu, uk, au, ca]}
+        region:
+          enum:
+            - us
+            - eu
+            - uk
+            - au
+            - ca
+          description: 'Whose labelling rules the label follows, which decides what carbohydrate means (us, ca: total, fibre included; eu, uk, au: available, fibre excluded) and which daily values the percentages are of.'
         serving:
+          description: 'The declared serving: its text as printed and, where the label gives one, its weight or volume.'
           type: object
-          required: [text]
+          required:
+            - text
+          additionalProperties: false
           properties:
-            text: {type: string}
-            grams: {type: number, exclusiveMinimum: 0}
-            ml: {type: number, exclusiveMinimum: 0}
-        servings_per_container: {type: number, exclusiveMinimum: 0}
-        nutrients_per_serving: {$ref: "#/components/schemas/FoodNutrients"}
-        percent_daily_values: {type: object, additionalProperties: {type: number, minimum: 0}}
-    AttributeBasis:
-      type: string
-      enum: [declared, inferred]
-      description: "declared: by the label, the maker or a database that measured it. inferred: worked out or guessed; never to be shown as a declaration."
+            text:
+              type: string
+              minLength: 1
+              description: e.g. '1 can (330 ml)', '2 capsules'.
+            grams:
+              type: number
+              exclusiveMinimum: 0
+            ml:
+              type: number
+              exclusiveMinimum: 0
+        servings_per_container:
+          type: number
+          exclusiveMinimum: 0
+        nutrients_per_serving:
+          $ref: "#/components/schemas/FoodNutrients"
+          description: What one declared serving holds. For a supplement, the dose.
+        percent_daily_values:
+          description: The label's %DV (or %RI) per serving, keyed by nutrient key, as printed. Percentages of the region's reference values, not amounts.
+          type: object
+          additionalProperties: false
+          patternProperties:
+            ^([a-z0-9_]+|x-[a-z0-9_-]+)$:
+              type: number
+              minimum: 0
     FoodMatch:
       type: object
       required: [id, name, kind, nutrients_per_100g, is_reviewed, score]
@@ -1615,6 +2256,220 @@ components:
           type: array
           maxItems: 20
           items: {$ref: "#/components/schemas/FoodPortion"}
+    AttributeBasis:
+      enum:
+        - declared
+        - inferred
+      description: 'declared: stated by the label, the maker or a database that measured it. inferred: worked out or guessed (from the name, the ingredients, a photo or a model).'
+    OFLFoodAllergen:
+      enum:
+        - gluten
+        - wheat
+        - crustaceans
+        - molluscs
+        - eggs
+        - fish
+        - peanuts
+        - soybeans
+        - milk
+        - tree_nuts
+        - celery
+        - mustard
+        - sesame
+        - sulphites
+        - lupin
+      description: The EU's 14 (Regulation 1169/2011, Annex II) and the US's 9 (FALCPA and the FASTER Act). The US's crustacean shellfish is crustaceans; wheat is listed apart from gluten because the US names it alone.
+    OFLFoodOflVersion:
+      type: string
+      pattern: ^[0-9]+\.[0-9]+$
+      description: The Open Food Log version the document was written to, as MAJOR.MINOR ("0.1"). A document without one is 0.0, the first draft.
+    OFLFoodPortion:
+      type: object
+      required:
+        - id
+        - label
+        - grams
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          pattern: ^[a-z0-9-]+$
+          description: Unique within the food; a meal item names it.
+        label:
+          type: string
+          description: 'What one of it is called: ''1 large'', ''1 cup, sliced''.'
+        grams:
+          type: number
+          exclusiveMinimum: 0
+        is_default:
+          type: boolean
+          description: The portion to assume when a person names the food without a size. At most one per food.
+    OFLFoodProvenance:
+      type: object
+      additionalProperties: false
+      properties:
+        sources:
+          type: array
+          items:
+            type: object
+            required:
+              - name
+            additionalProperties: false
+            properties:
+              name:
+                type: string
+                description: e.g. USDA FoodData Central (SR Legacy).
+              id:
+                type: string
+              url:
+                type: string
+                format: uri
+              license:
+                type: string
+                description: SPDX identifier where there is one.
+              retrieved_at:
+                type: string
+                format: date
+        license:
+          type: string
+          description: The record's own licence, as an SPDX identifier.
+        generated:
+          type: array
+          description: JSON pointers to values a model produced rather than a source or a person.
+          items:
+            type: string
+            pattern: ^(/[^/]*)*$
+        review:
+          enum:
+            - unreviewed
+            - reviewed
+          default: unreviewed
+    OFLMealFood:
+      description: The food an item was matched to. catalogue and custom are confirmed (custom covers the person's own foods and recipes); close and unmatched need the person to confirm; none means there is nothing to match, because the person gave the numbers themselves ('about 600 calories').
+      type: object
+      required:
+        - id
+        - name
+        - match
+      additionalProperties: false
+      properties:
+        id:
+          type:
+            - string
+            - "null"
+          description: 'A food ID (ofc:, gtin:, usr:, recipe: or another namespace); null when nothing matched.'
+        name:
+          type: string
+        match:
+          enum:
+            - catalogue
+            - close
+            - custom
+            - unmatched
+            - none
+    OFLMealSource:
+      description: 'Provenance: where the record came from. The same shape as an Open Workout Schema workout''s.'
+      type: object
+      required:
+        - kind
+      additionalProperties: false
+      properties:
+        kind:
+          enum:
+            - app
+            - mcp
+            - api
+            - import
+            - a2a
+            - device
+          description: 'How it was written: in the server''s own app, by an assistant over MCP or an agent over A2A, by another app through the API, imported from a file, or by a device (a watch, a scale) on its own. a2a and device since 0.5 and OWS 0.3.'
+        client:
+          type: string
+          description: The client or app, e.g. claude, myfitnesspal, cronometer.
+        external_id:
+          type:
+            - string
+            - "null"
+          description: The meal's ID in the app it came from.
+    Target:
+      type: object
+      required:
+        - nutrient
+        - per
+        - effective_from
+        - set_by
+      anyOf:
+        - required:
+            - min
+        - required:
+            - max
+        - required:
+            - target
+      additionalProperties: false
+      patternProperties:
+        ^x-: {}
+      properties:
+        id:
+          type: string
+          description: Assigned by the server; used to edit the target.
+        nutrient:
+          type: string
+          pattern: ^([a-z0-9_]+|x-[a-z0-9_-]+)$
+          description: A key from nutrients.json, or a producer's x- key.
+        per:
+          enum:
+            - day
+            - meal
+          description: 'day: the total of the person''s local day. meal: each meal on its own.'
+        meal_type:
+          enum:
+            - breakfast
+            - lunch
+            - dinner
+            - snack
+          description: 'With per meal: only meals of this type. Absent means every meal.'
+        min:
+          type: number
+          minimum: 0
+          description: At least this much, in the nutrient's unit.
+        max:
+          type: number
+          minimum: 0
+          description: At most this much.
+        target:
+          type: number
+          minimum: 0
+          description: About this much. Alone, it is met within tolerance_percent either way; with min or max, those decide and this is the point to aim for.
+        tolerance_percent:
+          type: number
+          minimum: 0
+          default: 10
+          description: 'For a target with no min or max: how far either side of it still counts as met.'
+        weekdays:
+          description: The days it applies, ISO numbered (1 Monday to 7 Sunday). Absent means every day.
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+        effective_from:
+          type: string
+          format: date
+          description: The first local day it applies.
+        effective_to:
+          type: string
+          format: date
+          description: The last local day it applies. Absent means until replaced.
+        set_by:
+          enum:
+            - person
+            - professional
+            - app_suggestion
+          description: 'Who set it: the person, a professional they work with (a dietitian, a coach), or an app''s suggestion the person accepted.'
+        note:
+          type: string
   securitySchemes:
     oauth2:
       type: oauth2

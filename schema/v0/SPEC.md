@@ -74,8 +74,13 @@ MUST ignore `x-` members they don't understand.
   - `/started_at`.
 
   A number not listed there was given by the person. A writer MUST NOT invent one without listing it.
-- **Provenance.** `source` says where the record came from. `merged_sources` lists other apps'
-  records of the same session that a server merged into this one.
+- **Provenance.** `source` says where the record came from: its `kind` is how it was written (`app`,
+  `mcp`, `api`, `import`, and since 0.3 `a2a` for an agent over A2A and `device` for a watch or scale
+  writing on its own), the same `source` an Open Food Log meal carries. `merged_sources` lists other
+  apps' records of the same session that a server merged into this one.
+- **Assisted loads.** A load with `assist: true` helps rather than adds: an assisted pull-up's
+  counterweight, where less is harder (0.3). A reader MUST NOT count it toward the heaviest weight
+  lifted or compare it with added weight.
 
 ## 5. Routines and programs
 
@@ -83,6 +88,11 @@ A routine's rows and a program's slots are **targets**: what to aim for, never w
 workout logged from one records what was done. A program prescribes loads as rules (a percentage, a
 progression), so the same program gives each person their own numbers; `progression-vectors.json`
 holds worked cases of those rules.
+
+A routine row names its exercise as a workout's entry does (`exercise: {id, name}`), its target weight
+as a `load` (`{value, unit}`), and its rest as `rest_s`, as a program's slot does; the program a
+routine was copied from is `from_program`. Before 0.3 these were `exercise_id` and `name`, a numeric
+`load` with `unit`, `rest_seconds` and `source`: a reader SHOULD still read them until v1.
 
 ## 6. The log
 
@@ -110,15 +120,19 @@ The REST API core (`api/core.yaml`, generated from the reference server) and the
 - **A minor version only adds:** new optional members, enum values and documents. It never removes
   or renames a member, never changes a unit or what a value means, and never makes an optional member
   required. A document valid under 0.n stays valid under 0.n+1.
-- **Validators** check against the schemas at their `$id`, which are the latest 0.x. A copy kept
-  locally goes stale with the next minor version; refresh it rather than rejecting a newer document.
+- **The schemas validate producers:** a document claiming a version must be valid against that
+  version's schemas. A reader MUST NOT reject a document for a member or enum value it doesn't know,
+  so it doesn't validate a document written to a later version than its own against its own
+  (closed) schemas. Validators check against the schemas at their `$id`, which are the latest 0.x; a
+  copy kept locally goes stale with the next minor version, so refresh it rather than rejecting a
+  newer document.
 - **A reader meeting something newer** keeps the document:
   - it ignores members it doesn't know;
   - it treats an enum value it doesn't know as unknown: a set `type` it doesn't know is a working
     set, a `match` it doesn't know is unconfirmed;
   - it MUST NOT drop a workout, entry or set it can't fully read.
 - **Until v1**, a change that breaks this (rare, and only to fix a mistake) is named as breaking in
-  the changelog. v1 freezes when the first outside app writes OWS in production; after that, breaking
+  the changelog, and the names it replaces are read until v1 (0.3's routine names, section 5). v1 freezes when the first outside app writes OWS in production; after that, breaking
   changes need a new major version and new schema `$id`s.
 - **Extensions** are members named `x-<vendor>-…` on the objects listed in section 2. `<vendor>` is
   the producer's name, registered in the open-workout README (a pull request adds one). Extensions

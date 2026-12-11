@@ -20,6 +20,16 @@ Known gaps and deferred work, removed when it ships (and recorded under Unreleas
 
 ## Unreleased
 
+- **Changed (breaking for routines): OWS 0.3** (`schema/`, published from Lifterclub; `schema/CHANGELOG.md`
+  has the detail). A routine row names its exercise `exercise: {id, name}`, its weight as a `load` object and
+  its rest `rest_s` (a program slot too), and a routine's program is `from_program`; readers keep the old
+  names until v1. A load may say `assist`, and `source.kind` gains `a2a` and `device`, shared with Open Food
+  Log 0.5. The examples and the developer guide use the new names.
+- **Changed:** `api/v1.yaml` refers to the Open Food Log schemas, copied in under `schema/ofl/v0/`, instead of
+  restating them, and `api/ofl-core.yaml` carries the published schemas; both cores drop `format: uuid` on
+  opaque IDs. The TypeScript client copies the OFL schemas in before generating its types
+  (`scripts/ofl-bundle.mjs`) and takes `js-yaml` as a dev dependency.
+
 - **Changed:** Dependabot no longer offers `@types/node` majors. The types track the oldest Node
   each package supports (`clients/ts` >=20, `partner-app` >=22), not the newest release.
 

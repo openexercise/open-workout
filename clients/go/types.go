@@ -50,7 +50,7 @@ type Workout struct {
 
 // Source says where a workout came from.
 type Source struct {
-	// Kind is app, mcp, api or import.
+	// Kind is app, mcp, api, import, a2a (an agent over A2A) or device (a watch or scale on its own; OWS 0.3).
 	Kind string `json:"kind"`
 	// Client is the client or app: a partner's slug, claude, strong, hevy…
 	Client string `json:"client,omitempty"`
@@ -98,6 +98,9 @@ type Set struct {
 type Load struct {
 	Value float64 `json:"value"`
 	Unit  Unit    `json:"unit"`
+	// Assist is true when the weight helps rather than adds (an assisted pull-up's counterweight, OWS
+	// 0.3): never count it toward the heaviest lifted.
+	Assist bool `json:"assist,omitempty"`
 }
 
 // WorkoutProgram is the program day a workout was part of. Listed false means the program was
