@@ -43,6 +43,10 @@
     },
     "title": { "type": "string" },
     "notes": { "type": "string" },
+    "diet_flags": {
+      "$ref": "food.json#/$defs/diet_flags",
+      "description": "Diets the meal suits (v0.6), worked out by the producer from its items: a flag is listed only when every item's food carries it, and is inferred unless every one declares it. Read-only: a writer's value is ignored."
+    },
     "recorded_by": {
       "enum": ["person", "professional", "app"],
       "description": "Who recorded it: the person who ate it, a professional on their behalf (a dietitian, a coach, a clinic), or an app on its own (a smart scale, a meal service). Absent means the person."

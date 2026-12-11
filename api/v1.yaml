@@ -1363,6 +1363,7 @@ paths:
       parameters:
         - { name: query, in: query, required: true, description: "A food's name or what people call it, e.g. \"hard boiled egg\".", schema: { type: string, minLength: 1 } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 25, default: 10 } }
+        - { name: diet, in: query, style: form, explode: true, description: "Only what is tagged with this diet; repeat it for several, and all must hold. Something without the tag is unknown, not unsuitable: it is left out, never judged (Open Food Log v0.6).", schema: { type: array, items: { enum: [vegan, vegetarian, pescatarian, gluten_free, dairy_free, halal, kosher, organic, paleo, keto, carnivore, low_carb, low_fodmap] } } }
       responses:
         "200":
           description: Best matches first.
@@ -1844,6 +1845,8 @@ paths:
       description: Open Food Log recipes, by name.
       tags: [Foods]
       security: [{ oauth2: [meals:read] }]
+      parameters:
+        - { name: diet, in: query, style: form, explode: true, description: "Only what is tagged with this diet; repeat it for several, and all must hold. Something without the tag is unknown, not unsuitable: it is left out, never judged (Open Food Log v0.6).", schema: { type: array, items: { enum: [vegan, vegetarian, pescatarian, gluten_free, dairy_free, halal, kosher, organic, paleo, keto, carnivore, low_carb, low_fodmap] } } }
       responses:
         "200":
           description: The recipes.
@@ -1988,6 +1991,8 @@ paths:
       description: Open Food Log saved meals, by name. Their items' grams and nutrients are left out when the person asked not to see numbers (Health by Mighty's calm mode).
       tags: [Meals]
       security: [{ oauth2: [meals:read] }]
+      parameters:
+        - { name: diet, in: query, style: form, explode: true, description: "Only what is tagged with this diet; repeat it for several, and all must hold. Something without the tag is unknown, not unsuitable: it is left out, never judged (Open Food Log v0.6).", schema: { type: array, items: { enum: [vegan, vegetarian, pescatarian, gluten_free, dairy_free, halal, kosher, organic, paleo, keto, carnivore, low_carb, low_fodmap] } } }
       responses:
         "200":
           description: The saved meals.
@@ -2474,6 +2479,8 @@ paths:
         `GET /v1/recipes`. Deleted foods still read one by one, and are in the export.
       tags: [Foods]
       security: [{ oauth2: [meals:read] }]
+      parameters:
+        - { name: diet, in: query, style: form, explode: true, description: "Only what is tagged with this diet; repeat it for several, and all must hold. Something without the tag is unknown, not unsuitable: it is left out, never judged (Open Food Log v0.6).", schema: { type: array, items: { enum: [vegan, vegetarian, pescatarian, gluten_free, dairy_free, halal, kosher, organic, paleo, keto, carnivore, low_carb, low_fodmap] } } }
       responses:
         "200":
           description: The foods.
@@ -4197,7 +4204,7 @@ components:
         next_cursor: { type: string }
     Profile:
       type: object
-      required: [display_name, units, timezone, goals, equipment, limitations, training_days, calm_mode, program_suggestions, program_counts, program_counts_available, tracks_weight, health_consent, summary, language]
+      required: [display_name, units, timezone, goals, equipment, limitations, training_days, diets, calm_mode, program_suggestions, program_counts, program_counts_available, tracks_weight, health_consent, summary, language]
       properties:
         display_name: { type: string }
         units: { $ref: "#/components/schemas/Unit" }
@@ -4206,6 +4213,7 @@ components:
         equipment: { type: array, items: { type: string } }
         limitations: { type: string, description: Injuries and movements to avoid. }
         training_days: { type: array, items: { type: string } }
+        diets: { type: array, items: { enum: [vegan, vegetarian, pescatarian, gluten_free, dairy_free, halal, kosher, organic, paleo, keto, carnivore, low_carb, low_fodmap] }, description: "The diets the person says they follow, by Open Food Log's names. Their own statement: use it to pre-select a diet filter, never to warn about a meal." }
         program_counts: { type: boolean, description: "The separate opt-in to being counted in a program's public total." }
         program_counts_available: { type: boolean, description: "False until public counts are turned on: don't ask before then." }
         program_suggestions: { type: boolean, description: Whether suggestions that workouts look like a known program may appear. }
@@ -4398,6 +4406,11 @@ components:
         cooking_yield_factor: { type: number, exclusiveMinimum: 0, maximum: 5, description: "Made weight over raw weight (0.75 for a roast that loses a quarter), used when yield_g is absent." }
         instructions: { type: string, maxLength: 10000 }
         notes: { type: string, maxLength: 2000 }
+        diet_flags:
+          type: array
+          maxItems: 12
+          description: "The diets the person says the recipe suits (Open Food Log v0.6), stored as declared. The recipe also carries, as inferred, any diet every line's food carries."
+          items: { enum: [vegan, vegetarian, pescatarian, gluten_free, dairy_free, halal, kosher, organic, paleo, keto, carnivore, low_carb, low_fodmap] }
 
     Recipe:
       description: An Open Food Log recipe (https://openfoodlog.org/schema/v0/recipe.json), as a server returns it.
@@ -4429,6 +4442,11 @@ components:
           description: "As on POST /v1/meals: items whose amount the person didn't give."
           items: { type: string, pattern: "^/items/[0-9]+/(amount|grams|nutrients)$" }
         from_meal_id: { type: string, format: uuid, description: "A logged meal to save, its items as they were logged." }
+        diet_flags:
+          type: array
+          maxItems: 12
+          description: "The diets the person says the saved meal suits (Open Food Log v0.6), stored as declared. Read back, it also carries any diet every item's food carries."
+          items: { enum: [vegan, vegetarian, pescatarian, gluten_free, dairy_free, halal, kosher, organic, paleo, keto, carnivore, low_carb, low_fodmap] }
 
     SavedMeal:
       description: An Open Food Log saved meal (https://openfoodlog.org/schema/v0/saved-meal.json), as a server returns it.
@@ -4867,6 +4885,9 @@ components:
     AttributeBasis:
       $ref: "../schema/ofl/v0/food.json#/$defs/basis"
 
+    DietFlags:
+      $ref: "../schema/ofl/v0/food.json#/$defs/diet_flags"
+
     FoodMatch:
       type: object
       required: [id, name, kind, nutrients_per_100g, is_reviewed, score]
@@ -4878,6 +4899,7 @@ components:
         nutrients_per_100g: { $ref: "#/components/schemas/FoodNutrients", description: "Empty for a product whose label gives values per 100 ml: see nutrients_per_100ml." }
         nutrients_per_100ml: { $ref: "#/components/schemas/FoodNutrients" }
         is_reviewed: { type: boolean }
+        diet_flags: { $ref: "#/components/schemas/DietFlags" }
         score: { type: number, description: "1 for a whole name, 0.95 a whole alias, 0.9 a name that starts with the word, else similarity of spelling, at most 0.85. A branded product, listed after other foods of its score, scores at most 0.8, or 0.85 when the query names its brand, so it never matches surely from words." }
 
     FoodRequest:
@@ -4898,6 +4920,11 @@ components:
           type: array
           maxItems: 20
           items: { $ref: "#/components/schemas/FoodPortion" }
+        diet_flags:
+          type: array
+          maxItems: 12
+          description: "The diets the person says the food suits (Open Food Log v0.6), stored as declared. Only what the person states: never a guess."
+          items: { enum: [vegan, vegetarian, pescatarian, gluten_free, dairy_free, halal, kosher, organic, paleo, keto, carnivore, low_carb, low_fodmap] }
         values_from:
           enum: [typed, label_photo, label_and_front_photos]
           description: "How the values were got, named in the food's provenance.sources with today's date: typed in by the person, or read from a photo of the label (and of the front of the pack) and checked by the person (Open Food Log v0.3 section 5). Left out, the food names no source."
@@ -4924,6 +4951,11 @@ components:
           type: array
           maxItems: 20
           items: { $ref: "#/components/schemas/FoodPortion" }
+        diet_flags:
+          type: array
+          maxItems: 12
+          description: "Every diet the food should be tagged with, replacing the ones it has; [] takes them all off."
+          items: { enum: [vegan, vegetarian, pescatarian, gluten_free, dairy_free, halal, kosher, organic, paleo, keto, carnivore, low_carb, low_fodmap] }
         values_from:
           enum: [typed]
           description: "typed: when the values change, provenance.sources adds the person's edit (what the food was read from stays)."
@@ -5124,3 +5156,4 @@ components:
         equipment: { type: array, items: { type: string } }
         limitations: { type: string }
         training_days: { type: array, items: { type: string } }
+        diets: { type: array, maxItems: 20, items: { enum: [vegan, vegetarian, pescatarian, gluten_free, dairy_free, halal, kosher, organic, paleo, keto, carnivore, low_carb, low_fodmap] }, description: "Every diet the person follows, replacing the list; [] clears it. Needs health-data consent." }

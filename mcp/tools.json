@@ -267,7 +267,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "The user's name, units, timezone, goals, equipment, limitations (injuries) and training days, whether they've allowed workouts to be logged, and calm mode. Read it before planning workouts or giving advice. With calm_mode on, don't volunteer records, totals or progress numbers; log and describe workouts as usual.",
+      "description": "The user's name, units, timezone, goals, equipment, limitations (injuries), training days and the diets they say they follow, whether they've allowed workouts to be logged, and calm mode. Read it before planning workouts or giving advice. With calm_mode on, don't volunteer records, totals or progress numbers; log and describe workouts as usual. The diets are the user's own choice: use them when they ask for food that fits, and never warn about a meal that doesn't.",
       "inputSchema": {
         "additionalProperties": false,
         "type": "object"
@@ -1035,6 +1035,13 @@
           "calm_mode": {
             "description": "true when the user doesn't want records, totals or progress numbers shown or volunteered",
             "type": "boolean"
+          },
+          "diets": {
+            "description": "diets the user says they follow, only as they state them (vegan, vegetarian, pescatarian, gluten_free, dairy_free, halal, kosher, organic, paleo, keto, carnivore, low_carb, low_fodmap); replaces the old list, [] clears it",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "display_name": {
             "description": "the user's name",

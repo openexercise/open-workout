@@ -17,6 +17,10 @@
     },
     "name": { "type": "string", "minLength": 1 },
     "notes": { "type": "string" },
+    "diet_flags": {
+      "$ref": "food.json#/$defs/diet_flags",
+      "description": "Diets the recipe suits (v0.6): declared when its owner says so, inferred when worked out from its lines, which holds only for a flag every line's food carries."
+    },
     "instructions": { "type": "string", "description": "How to make it, as free text." },
     "lines": {
       "description": "The ingredients, raw as they went in, each like a meal item: the person's words, the food, the amount, its grams and what it held.",
