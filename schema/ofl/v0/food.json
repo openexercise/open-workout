@@ -95,25 +95,7 @@
         }
       }
     },
-    "diet_flags": {
-      "description": "Diets the food suits. A flag not listed is unknown, never a no.",
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["flag", "basis"],
-        "additionalProperties": false,
-        "properties": {
-          "flag": {
-            "anyOf": [
-              { "enum": ["vegan", "vegetarian", "gluten_free", "dairy_free", "halal", "kosher", "organic"] },
-              { "type": "string", "pattern": "^x-[a-z0-9]+-[a-z0-9_-]+$" }
-            ]
-          },
-          "certified_by": { "type": "string", "description": "The body that certified it, for a certified claim." },
-          "basis": { "$ref": "#/$defs/basis" }
-        }
-      }
-    },
+    "diet_flags": { "$ref": "#/$defs/diet_flags" },
     "ingredients_text": {
       "description": "The ingredients list as the label prints it.",
       "type": "object",
@@ -178,9 +160,29 @@
       "pattern": "^[0-9]+\\.[0-9]+$",
       "description": "The Open Food Log version the document was written to, as MAJOR.MINOR (\"0.1\"). A document without one is 0.0, the first draft."
     },
+    "diet_flags": {
+      "description": "Diets a food, a recipe or a meal suits. A flag not listed is unknown, never a no.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["flag", "basis"],
+        "additionalProperties": false,
+        "properties": {
+          "flag": {
+            "anyOf": [
+              { "enum": ["vegan", "vegetarian", "pescatarian", "gluten_free", "dairy_free", "halal", "kosher", "organic", "paleo", "keto", "carnivore", "low_carb", "low_fodmap"] },
+              { "type": "string", "pattern": "^x-[a-z0-9]+-[a-z0-9_-]+$" }
+            ],
+            "description": "paleo, keto, carnivore, pescatarian, low_carb and low_fodmap since v0.6. keto and low_carb say the food suits the diet as whoever tagged it reads the diet, not that it meets a daily limit."
+          },
+          "certified_by": { "type": "string", "description": "The body that certified it, for a certified claim." },
+          "basis": { "$ref": "#/$defs/basis" }
+        }
+      }
+    },
     "basis": {
       "enum": ["declared", "inferred"],
-      "description": "declared: stated by the label, the maker or a database that measured it. inferred: worked out or guessed (from the name, the ingredients, a photo or a model)."
+      "description": "declared: stated by the label, the maker, a database that measured it, or the person whose own food, recipe or saved meal it is. inferred: worked out or guessed (from the name, the ingredients, the foods it is made of, a photo or a model)."
     },
     "allergen": {
       "enum": ["gluten", "wheat", "crustaceans", "molluscs", "eggs", "fish", "peanuts", "soybeans", "milk", "tree_nuts", "celery", "mustard", "sesame", "sulphites", "lupin"],

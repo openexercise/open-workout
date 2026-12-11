@@ -2906,6 +2906,8 @@ export interface components {
             /** @description Injuries and movements to avoid. */
             limitations: string;
             training_days: string[];
+            /** @description The diets the person says they follow, by Open Food Log's names. Their own statement: use it to pre-select a diet filter, never to warn about a meal. */
+            diets: ("vegan" | "vegetarian" | "pescatarian" | "gluten_free" | "dairy_free" | "halal" | "kosher" | "organic" | "paleo" | "keto" | "carnivore" | "low_carb" | "low_fodmap")[];
             /** @description The separate opt-in to being counted in a program's public total. */
             program_counts: boolean;
             /** @description False until public counts are turned on: don't ask before then. */
@@ -3121,6 +3123,8 @@ export interface components {
             cooking_yield_factor?: number;
             instructions?: string;
             notes?: string;
+            /** @description The diets the person says the recipe suits (Open Food Log v0.6), stored as declared. The recipe also carries, as inferred, any diet every line's food carries. */
+            diet_flags?: ("vegan" | "vegetarian" | "pescatarian" | "gluten_free" | "dairy_free" | "halal" | "kosher" | "organic" | "paleo" | "keto" | "carnivore" | "low_carb" | "low_fodmap")[];
         };
         /**
          * Open Food Log v0: recipe
@@ -3134,6 +3138,8 @@ export interface components {
             id: string;
             name: string;
             notes?: string;
+            /** @description Diets the recipe suits (v0.6): declared when its owner says so, inferred when worked out from its lines, which holds only for a flag every line's food carries. */
+            diet_flags?: components["schemas"]["DietFlags"];
             /** @description How to make it, as free text. */
             instructions?: string;
             lines: components["schemas"]["ItemWithFood"][];
@@ -3175,6 +3181,8 @@ export interface components {
              * @description A logged meal to save, its items as they were logged.
              */
             from_meal_id?: string;
+            /** @description The diets the person says the saved meal suits (Open Food Log v0.6), stored as declared. Read back, it also carries any diet every item's food carries. */
+            diet_flags?: ("vegan" | "vegetarian" | "pescatarian" | "gluten_free" | "dairy_free" | "halal" | "kosher" | "organic" | "paleo" | "keto" | "carnivore" | "low_carb" | "low_fodmap")[];
         };
         /**
          * Open Food Log v0: saved meal
@@ -3196,6 +3204,8 @@ export interface components {
             /** @description A free label, as on a meal. */
             label?: string;
             notes?: string;
+            /** @description Diets the saved meal suits (v0.6): declared when the person says so, inferred when worked out from its items, which holds only for a flag every item's food carries. */
+            diet_flags?: components["schemas"]["DietFlags"];
             items: components["schemas"]["ItemWithFood"][];
             source: components["schemas"]["OFLMealSource"];
             /** Format: date-time */
@@ -3447,6 +3457,8 @@ export interface components {
             label?: string;
             title?: string;
             notes?: string;
+            /** @description Diets the meal suits (v0.6), worked out by the producer from its items: a flag is listed only when every item's food carries it, and is inferred unless every one declares it. Read-only: a writer's value is ignored. */
+            diet_flags?: components["schemas"]["DietFlags"];
             /**
              * @description Who recorded it: the person who ate it, a professional on their behalf (a dietitian, a coach, a clinic), or an app on its own (a smart scale, a meal service). Absent means the person.
              * @enum {unknown}
@@ -3924,13 +3936,7 @@ export interface components {
                 presence: "contains" | "may_contain";
                 basis: components["schemas"]["AttributeBasis"];
             }[];
-            /** @description Diets the food suits. A flag not listed is unknown, never a no. */
-            diet_flags?: {
-                flag: ("vegan" | "vegetarian" | "gluten_free" | "dairy_free" | "halal" | "kosher" | "organic") | string;
-                /** @description The body that certified it, for a certified claim. */
-                certified_by?: string;
-                basis: components["schemas"]["AttributeBasis"];
-            }[];
+            diet_flags?: components["schemas"]["DietFlags"];
             /** @description The ingredients list as the label prints it. */
             ingredients_text?: {
                 text: string;
@@ -3992,10 +3998,18 @@ export interface components {
             };
         };
         /**
-         * @description declared: stated by the label, the maker or a database that measured it. inferred: worked out or guessed (from the name, the ingredients, a photo or a model).
+         * @description declared: stated by the label, the maker, a database that measured it, or the person whose own food, recipe or saved meal it is. inferred: worked out or guessed (from the name, the ingredients, the foods it is made of, a photo or a model).
          * @enum {unknown}
          */
         AttributeBasis: "declared" | "inferred";
+        /** @description Diets a food, a recipe or a meal suits. A flag not listed is unknown, never a no. */
+        DietFlags: {
+            /** @description paleo, keto, carnivore, pescatarian, low_carb and low_fodmap since v0.6. keto and low_carb say the food suits the diet as whoever tagged it reads the diet, not that it meets a daily limit. */
+            flag: ("vegan" | "vegetarian" | "pescatarian" | "gluten_free" | "dairy_free" | "halal" | "kosher" | "organic" | "paleo" | "keto" | "carnivore" | "low_carb" | "low_fodmap") | string;
+            /** @description The body that certified it, for a certified claim. */
+            certified_by?: string;
+            basis: components["schemas"]["AttributeBasis"];
+        }[];
         FoodMatch: {
             id: string;
             name: string;
@@ -4010,6 +4024,7 @@ export interface components {
             nutrients_per_100g: components["schemas"]["FoodNutrients"];
             nutrients_per_100ml?: components["schemas"]["FoodNutrients"];
             is_reviewed: boolean;
+            diet_flags?: components["schemas"]["DietFlags"];
             /** @description 1 for a whole name, 0.95 a whole alias, 0.9 a name that starts with the word, else similarity of spelling, at most 0.85. A branded product, listed after other foods of its score, scores at most 0.8, or 0.85 when the query names its brand, so it never matches surely from words. */
             score: number;
         };
@@ -4028,6 +4043,8 @@ export interface components {
             label?: components["schemas"]["FoodLabel"];
             density_g_per_ml?: number;
             portions?: components["schemas"]["FoodPortion"][];
+            /** @description The diets the person says the food suits (Open Food Log v0.6), stored as declared. Only what the person states: never a guess. */
+            diet_flags?: ("vegan" | "vegetarian" | "pescatarian" | "gluten_free" | "dairy_free" | "halal" | "kosher" | "organic" | "paleo" | "keto" | "carnivore" | "low_carb" | "low_fodmap")[];
             /**
              * @description How the values were got, named in the food's provenance.sources with today's date: typed in by the person, or read from a photo of the label (and of the front of the pack) and checked by the person (Open Food Log v0.3 section 5). Left out, the food names no source.
              * @enum {unknown}
@@ -4049,6 +4066,8 @@ export interface components {
             /** @description null clears it. */
             density_g_per_ml?: number | null;
             portions?: components["schemas"]["FoodPortion"][];
+            /** @description Every diet the food should be tagged with, replacing the ones it has; [] takes them all off. */
+            diet_flags?: ("vegan" | "vegetarian" | "pescatarian" | "gluten_free" | "dairy_free" | "halal" | "kosher" | "organic" | "paleo" | "keto" | "carnivore" | "low_carb" | "low_fodmap")[];
             /**
              * @description typed: when the values change, provenance.sources adds the person's edit (what the food was read from stays).
              * @enum {unknown}
@@ -4253,6 +4272,8 @@ export interface components {
             equipment?: string[];
             limitations?: string;
             training_days?: string[];
+            /** @description Every diet the person follows, replacing the list; [] clears it. Needs health-data consent. */
+            diets?: ("vegan" | "vegetarian" | "pescatarian" | "gluten_free" | "dairy_free" | "halal" | "kosher" | "organic" | "paleo" | "keto" | "carnivore" | "low_carb" | "low_fodmap")[];
         };
         /** @description The Open Food Log version the document was written to, as MAJOR.MINOR ("0.1"). A document without one is 0.0, the first draft. */
         OFLFoodOflVersion: string;
@@ -6284,6 +6305,8 @@ export interface operations {
                 /** @description A food's name or what people call it, e.g. "hard boiled egg". */
                 query: string;
                 limit?: number;
+                /** @description Only what is tagged with this diet; repeat it for several, and all must hold. Something without the tag is unknown, not unsuitable: it is left out, never judged (Open Food Log v0.6). */
+                diet?: ("vegan" | "vegetarian" | "pescatarian" | "gluten_free" | "dairy_free" | "halal" | "kosher" | "organic" | "paleo" | "keto" | "carnivore" | "low_carb" | "low_fodmap")[];
             };
             header?: never;
             path?: never;
@@ -6733,7 +6756,10 @@ export interface operations {
     };
     listRecipes: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Only what is tagged with this diet; repeat it for several, and all must hold. Something without the tag is unknown, not unsuitable: it is left out, never judged (Open Food Log v0.6). */
+                diet?: ("vegan" | "vegetarian" | "pescatarian" | "gluten_free" | "dairy_free" | "halal" | "kosher" | "organic" | "paleo" | "keto" | "carnivore" | "low_carb" | "low_fodmap")[];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -6899,7 +6925,10 @@ export interface operations {
     };
     listSavedMeals: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Only what is tagged with this diet; repeat it for several, and all must hold. Something without the tag is unknown, not unsuitable: it is left out, never judged (Open Food Log v0.6). */
+                diet?: ("vegan" | "vegetarian" | "pescatarian" | "gluten_free" | "dairy_free" | "halal" | "kosher" | "organic" | "paleo" | "keto" | "carnivore" | "low_carb" | "low_fodmap")[];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7435,7 +7464,10 @@ export interface operations {
     };
     listOwnFoods: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Only what is tagged with this diet; repeat it for several, and all must hold. Something without the tag is unknown, not unsuitable: it is left out, never judged (Open Food Log v0.6). */
+                diet?: ("vegan" | "vegetarian" | "pescatarian" | "gluten_free" | "dairy_free" | "halal" | "kosher" | "organic" | "paleo" | "keto" | "carnivore" | "low_carb" | "low_fodmap")[];
+            };
             header?: never;
             path?: never;
             cookie?: never;

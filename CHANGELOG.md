@@ -20,6 +20,11 @@ Known gaps and deferred work, removed when it ships (and recorded under Unreleas
 
 ## Unreleased
 
+- **Changed:** the MCP profile's `update_profile` (the reference server's own tool, not core) takes `diets`, the
+  diets a person says they follow, and `get_profile` describes them. No core tool changed.
+- **Changed:** the Open Food Log copies follow OFL v0.6 (`schema/ofl/v0`, `api/ofl-core.yaml` and the TypeScript
+  client's `/openfoodlog` types): more `diet_flags`, diets on recipes, saved meals and meals, and a `diet` filter
+  on food search and the recipe and saved-meal lists. `api/v1.yaml` carries the same and the profile's `diets`.
 - **Changed (breaking for routines): OWS 0.3** (`schema/`, published from Lifterclub; `schema/CHANGELOG.md`
   has the detail). A routine row names its exercise `exercise: {id, name}`, its weight as a `load` object and
   its rest `rest_s` (a program slot too), and a routine's program is `from_program`; readers keep the old
