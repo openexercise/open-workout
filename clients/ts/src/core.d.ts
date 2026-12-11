@@ -330,7 +330,6 @@ export interface components {
         };
         /** @description An exercise to confirm with the user, then fix with PATCH /v1/entries/{entry_id}. */
         Confirmation: {
-            /** Format: uuid */
             entry_id: string;
             text: string;
             status: components["schemas"]["MatchStatus"];
@@ -348,7 +347,6 @@ export interface components {
         Deleted: {
             /** @enum {unknown} */
             kind: "workout" | "exercise" | "set";
-            /** Format: uuid */
             id: string;
             undo_token: string;
             /** Format: date-time */
@@ -553,6 +551,8 @@ export interface components {
             value: number;
             /** @enum {unknown} */
             unit: "kg" | "lb";
+            /** @description true when the weight helps rather than adds: an assisted pull-up's counterweight, where less is harder. Absent is false. A reader never counts an assisted weight toward the heaviest lifted (0.3). */
+            assist?: boolean;
         };
         set: {
             /** @description Assigned by the server; used to edit the set. */
@@ -561,7 +561,7 @@ export interface components {
              * @default working
              * @enum {unknown}
              */
-            type: "working" | "warmup" | "backoff" | "amrap" | "failure" | "drop";
+            type?: "working" | "warmup" | "backoff" | "amrap" | "failure" | "drop";
             reps?: number;
             load?: components["schemas"]["load"];
             rpe?: number;
@@ -585,8 +585,11 @@ export interface components {
         ows_version: string;
         /** @description Provenance: where the record came from. */
         source: {
-            /** @enum {unknown} */
-            kind: "app" | "mcp" | "api" | "import";
+            /**
+             * @description How it was written: in the server's own app, by an assistant over MCP or an agent over A2A, by another app through the API, imported from a file, or by a device (a watch, a scale) on its own. a2a and device since 0.3 and OFL 0.5.
+             * @enum {unknown}
+             */
+            kind: "app" | "mcp" | "api" | "import" | "a2a" | "device";
             /** @description The client or app, e.g. claude, strong, hevy. */
             client?: string;
             /** @description The workout's ID in the app it was imported from. */
@@ -683,21 +686,24 @@ export interface components {
         };
         /** @description One exercise in the routine and its targets, in order. Every target is optional: a plan may name only the exercise. */
         row: {
-            /** @description An Open Exercise ID (oec:…), or another namespace's, such as a person's own exercise (usr:…). */
-            exercise_id: string;
-            name: string;
+            /** @description The exercise, as a workout's entry names it. Before 0.3, exercise_id and name beside the targets. */
+            exercise: {
+                /** @description An Open Exercise ID (oec:…), or another namespace's, such as a person's own exercise (usr:…). */
+                id: string;
+                name: string;
+            };
             /** @description The exercise's equipment, as the server's catalogue lists it. */
             equipment?: string[];
             sets?: number;
             reps_min?: number;
             /** @description With reps_min, a rep range to work within. */
             reps_max?: number;
-            load?: number;
-            /** @enum {unknown} */
-            unit?: "kg" | "lb";
+            /** @description The target weight. Before 0.3, a number with unit beside it. */
+            load?: components["schemas"]["load"];
             duration_s?: number;
             distance_m?: number;
-            rest_seconds?: number;
+            /** @description Rest after each set, in seconds. rest_seconds before 0.3. */
+            rest_s?: number;
             notes?: string;
             progression?: components["schemas"]["rule"];
         } & {
@@ -718,8 +724,8 @@ export interface components {
             notes?: string;
             /** Format: date-time */
             created_at?: string;
-            /** @description The program this routine was copied from, when it was copied from a library entry. Absent once that entry is withdrawn. */
-            source?: {
+            /** @description The program this routine was copied from, when it was copied from a library entry. Absent once that entry is withdrawn. Named source before 0.3 (SPEC.md, section 8). */
+            from_program?: {
                 program_id: string;
                 program_name: string;
                 credit?: string | null;

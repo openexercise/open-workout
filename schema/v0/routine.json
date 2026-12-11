@@ -14,8 +14,8 @@
     "name": { "type": "string" },
     "notes": { "type": "string" },
     "created_at": { "type": "string", "format": "date-time" },
-    "source": {
-      "description": "The program this routine was copied from, when it was copied from a library entry. Absent once that entry is withdrawn.",
+    "from_program": {
+      "description": "The program this routine was copied from, when it was copied from a library entry. Absent once that entry is withdrawn. Named source before 0.3 (SPEC.md, section 8).",
       "type": "object",
       "required": ["program_id", "program_name", "version"],
       "additionalProperties": false,
@@ -32,21 +32,28 @@
     "row": {
       "description": "One exercise in the routine and its targets, in order. Every target is optional: a plan may name only the exercise.",
       "type": "object",
-      "required": ["exercise_id", "name"],
+      "required": ["exercise"],
       "additionalProperties": false,
       "patternProperties": { "^x-": {} },
       "properties": {
-        "exercise_id": { "type": "string", "description": "An Open Exercise ID (oec:…), or another namespace's, such as a person's own exercise (usr:…)." },
-        "name": { "type": "string" },
+        "exercise": {
+          "description": "The exercise, as a workout's entry names it. Before 0.3, exercise_id and name beside the targets.",
+          "type": "object",
+          "required": ["id", "name"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "type": "string", "description": "An Open Exercise ID (oec:…), or another namespace's, such as a person's own exercise (usr:…)." },
+            "name": { "type": "string" }
+          }
+        },
         "equipment": { "type": "array", "items": { "type": "string" }, "description": "The exercise's equipment, as the server's catalogue lists it." },
         "sets": { "type": "integer", "minimum": 1 },
         "reps_min": { "type": "integer", "minimum": 0 },
         "reps_max": { "type": "integer", "minimum": 0, "description": "With reps_min, a rep range to work within." },
-        "load": { "type": "number", "minimum": 0 },
-        "unit": { "enum": ["kg", "lb"] },
+        "load": { "$ref": "workout.json#/$defs/load", "description": "The target weight. Before 0.3, a number with unit beside it." },
         "duration_s": { "type": "integer", "minimum": 0 },
         "distance_m": { "type": "number", "minimum": 0 },
-        "rest_seconds": { "type": "integer", "minimum": 0 },
+        "rest_s": { "type": "integer", "minimum": 0, "description": "Rest after each set, in seconds. rest_seconds before 0.3." },
         "notes": { "type": "string" },
         "progression": { "$ref": "#/$defs/rule" }
       }

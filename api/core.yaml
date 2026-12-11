@@ -374,7 +374,7 @@ components:
       name: id
       in: path
       required: true
-      schema: {type: string, format: uuid}
+      schema: {type: string}
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -565,7 +565,7 @@ components:
       description: An exercise to confirm with the user, then fix with PATCH /v1/entries/{entry_id}.
       required: [entry_id, text, status, candidates]
       properties:
-        entry_id: {type: string, format: uuid}
+        entry_id: {type: string}
         text: {type: string}
         status: {$ref: "#/components/schemas/MatchStatus"}
         candidates:
@@ -587,7 +587,7 @@ components:
       required: [kind, id, undo_token, undo_expires_at]
       properties:
         kind: {enum: [workout, exercise, set]}
-        id: {type: string, format: uuid}
+        id: {type: string}
         undo_token: {type: string}
         undo_expires_at: {type: string, format: date-time}
     OWSExport:

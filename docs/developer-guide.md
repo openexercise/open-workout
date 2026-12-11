@@ -305,7 +305,8 @@ A reader meeting a newer document keeps it:
 If you validate against a local copy of the schemas, it goes stale with the next minor version.
 Refresh it rather than rejecting a newer document.
 
-Until v1, a breaking change is possible but rare, and is named as breaking in the changelog. v1
+Until v1, a breaking change is possible but rare, and is named as breaking in the changelog; a
+reader keeps reading the names it replaced until v1 (0.3's routine names, section 10). v1
 freezes when the first app outside Lifterclub writes OWS in production. After that, breaking
 changes need a new major version and new `$id`s.
 
@@ -314,25 +315,29 @@ changes need a new major version and new `$id`s.
 A routine is a person's own plan for a session. Its rows are targets, never performed work. When
 the person trains from it, the result is a workout.
 
-Required: `name` and `exercises`. Each row requires `exercise_id` and `name`; every target is
-optional, so a plan may name only the exercise.
+Required: `name` and `exercises`. Each row requires `exercise` (`{id, name}`, as a workout's entry
+names it); every target is optional, so a plan may name only the exercise. A routine copied from a
+program names it in `from_program`.
 
 | Row member | Meaning |
 | --- | --- |
-| `exercise_id` | An `oec:` ID or another namespace's, such as `usr:` |
-| `name` | The exercise's name |
+| `exercise` | `id`, an `oec:` ID or another namespace's, such as `usr:`, and `name` |
 | `equipment` | The exercise's equipment, as the server's catalogue lists it |
 | `sets` | Number of sets, 1 or more |
 | `reps_min`, `reps_max` | A rep target, or a range when both are given |
-| `load`, `unit` | A target weight and its unit (`kg` or `lb`) |
+| `load` | A target weight, `{value, unit}` with `unit` `kg` or `lb`, as a set's load |
 | `duration_s`, `distance_m` | Time and distance targets |
-| `rest_seconds` | Rest between sets |
+| `rest_s` | Rest between sets, in seconds |
 | `notes` | The person's notes |
 | `progression` | How the next weight is suggested: `{type, increment}` |
 
 A row's `progression.type` is `linear` (add `increment` when every set reaches `reps_min`),
 `double` (work up the rep range, then add `increment`) or `off`. Absent means the server's default
 for the row's shape.
+
+Before OWS 0.3 a row named its exercise with `exercise_id` and `name`, its weight with a number in
+`load` and a `unit` beside it, and its rest `rest_seconds`, and a routine's program was `source`.
+Read those too until v1.
 
 A routine copied from a program library carries `source` (`program_id`, `program_name`, `credit`,
 `version`). It is removed when that program is withdrawn.
@@ -375,7 +380,7 @@ the same program gives each person their own numbers.
 
 Structure: `weeks` → `days` (each with a `key` and `name`) → `slots`. A slot requires `exercise`,
 `sets` (set groups such as `{"count": 5, "reps_min": 5}`) and `load`, and may carry `progression`,
-`rest_seconds`, `substitutes` and `notes`.
+`rest_s` (`rest_seconds` before 0.3), `substitutes` and `notes`.
 
 `load.type` is one of:
 

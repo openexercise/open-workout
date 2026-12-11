@@ -40,7 +40,8 @@ func TestValidateRejects(t *testing.T) {
 		{"workout with an invented field", `{"started_at": "2026-10-27T17:42:00-05:00", "source": {"kind": "app"}, "exercises": [], "calories": 300}`, "calories"},
 		{"log without exported_at", `{"$schema": "https://openworkout.dev/schema/v0/log.json", "workouts": []}`, "exported_at"},
 		{"log holding a bad workout", `{"$schema": "https://openworkout.dev/schema/v0/log.json", "exported_at": "2026-10-28T08:00:00Z", "workouts": [{"started_at": "2026-10-27T17:42:00-05:00", "exercises": []}]}`, "source"},
-		{"routine row without a name", `{"$schema": "https://openworkout.dev/schema/v0/routine.json", "name": "Push A", "exercises": [{"exercise_id": "oec:dip"}]}`, "name"},
+		{"routine row without an exercise name", `{"$schema": "https://openworkout.dev/schema/v0/routine.json", "name": "Push A", "exercises": [{"exercise": {"id": "oec:dip"}}]}`, "name"},
+		{"routine row in the names before 0.3", `{"$schema": "https://openworkout.dev/schema/v0/routine.json", "name": "Push A", "exercises": [{"exercise_id": "oec:dip", "name": "Dip"}]}`, "exercise"},
 		{"program without weeks", `{"$schema": "https://openworkout.dev/schema/v0/program.json", "progression": "x"}`, "weeks"},
 	}
 	for _, tt := range tests {

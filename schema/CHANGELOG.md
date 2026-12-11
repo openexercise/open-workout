@@ -6,6 +6,23 @@ RFCs in `openexercise/open-workout`.
 
 ## v0
 
+- 2026-12-10: **0.3. Breaking** for routines (decided 2026-12-10, before any outside app writes them): a
+  routine row's `exercise_id` and `name` become `exercise: {id, name}`, as a workout entry names its
+  exercise; its numeric `load` and `unit` become a `load` object (`workout.json#/$defs/load`); its and a
+  program slot's `rest_seconds` become `rest_s`, as every other duration is named; and a routine's `source`
+  (the program it was copied from) becomes `from_program`, since `source` is provenance everywhere else. A
+  reader SHOULD still read the old names until v1 (SPEC section 5). Additive: a load's `assist` (true when
+  the weight helps, an assisted pull-up's counterweight; never counted toward the heaviest lifted), and
+  `source.kind` `a2a` (an agent over A2A) and `device` (a watch or scale on its own), the same `source` an
+  Open Food Log meal carries (OFL 0.5). Supersets stay out of v0 (SPEC section 9).
+
+- 2026-12-10: the API core's IDs drop `format: uuid` (path IDs, `entry_id`, an undo's `id`), since the
+  schemas call IDs opaque. Responses are unchanged.
+
+- 2026-12-10: SPEC section 8 says the schemas validate producers: a reader MUST NOT reject a document for
+  a member or enum value it doesn't know, nor validate a later version's document against its own
+  schemas. Clarifies the reader rule; no schema changes.
+
 - 2026-12-10: the API core's header and description name the reference implementation Health by Mighty
   instead of Lifterclub, as does the reference server's own API document (`api/v1.yaml`). The core's routes and
   schemas are unchanged.
