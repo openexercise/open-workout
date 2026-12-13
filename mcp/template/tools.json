@@ -237,6 +237,50 @@
     },
     {
       "_meta": {
+        "dev.openworkout/profile": "lifterclub"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "How each exercise goal stands over its periods holding a day from..to (today by default): the total, the amount, its status, and for an underway week or month what's left a day to finish. Sets in any workout count. Goals are the user's own: set one only as they state it, and never suggest one. A period is met, underway, or under once it has ended; never call it missed or behind, and never count days or weeks in a row. In calm mode the numbers are left out: say whether something was logged, not how much.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "description": "first day, YYYY-MM-DD in the user's timezone; leave out for today",
+            "type": "string"
+          },
+          "to": {
+            "description": "last day, YYYY-MM-DD; leave out for today",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "get_goal_progress",
+      "title": "Get exercise goal progress"
+    },
+    {
+      "_meta": {
+        "dev.openworkout/profile": "lifterclub"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "The user's exercise goals: an amount of one exercise a day, week or month, such as 100 push-ups a day. Empty while goals are off (update_profile tracks_goals turns them on). Goals are the user's own: set one only as they state it, and never suggest one. A period is met, underway, or under once it has ended; never call it missed or behind, and never count days or weeks in a row. In calm mode the numbers are left out: say whether something was logged, not how much.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "name": "get_goals",
+      "title": "Get exercise goals"
+    },
+    {
+      "_meta": {
         "dev.openworkout/profile": "core"
       },
       "annotations": {
@@ -489,6 +533,48 @@
       },
       "name": "log_body_weight",
       "title": "Log body weight"
+    },
+    {
+      "_meta": {
+        "dev.openworkout/profile": "lifterclub"
+      },
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Log a few reps, seconds or metres the user just did toward a goal (\"did 20 push-ups\"), without starting a workout: it goes into one workout for the whole day. Prefer it to log_workout for an exercise the user has a goal for, done on its own outside a session. Only numbers they stated. Answers with the goal's progress today. Goals are the user's own: set one only as they state it, and never suggest one. A period is met, underway, or under once it has ended; never call it missed or behind, and never count days or weeks in a row. In calm mode the numbers are left out: say whether something was logged, not how much.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "distance_m": {
+            "description": "metres the user covered",
+            "type": "number"
+          },
+          "duration_s": {
+            "description": "seconds the user did",
+            "type": "integer"
+          },
+          "exercise_id": {
+            "description": "the exercise's id, from get_goals or search_exercises",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "description": "any unique string; retrying with the same key never logs twice",
+            "type": "string"
+          },
+          "reps": {
+            "description": "reps the user did; give exactly one of reps, duration_s and distance_m",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "exercise_id"
+        ],
+        "type": "object"
+      },
+      "name": "log_goal_progress",
+      "title": "Log toward an exercise goal"
     },
     {
       "_meta": {
@@ -822,6 +908,77 @@
         "dev.openworkout/profile": "lifterclub"
       },
       "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Replace the user's exercise goals with the whole new list, keeping a goal's id to keep it. To change a goal from now on without rewriting the past, end it yesterday (effective_to) and add the new amount from today. Needs goals on and the user's health-data consent. Goals are the user's own: set one only as they state it, and never suggest one. A period is met, underway, or under once it has ended; never call it missed or behind, and never count days or weeks in a row. In calm mode the numbers are left out: say whether something was logged, not how much.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "goals": {
+            "description": "the whole new list; goals left out are deleted, an empty list clears them",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount": {
+                  "description": "how much in the period, as the user stated it; whole except for distance_m",
+                  "type": "number"
+                },
+                "effective_from": {
+                  "description": "first day it applies, YYYY-MM-DD; leave out for today",
+                  "type": "string"
+                },
+                "effective_to": {
+                  "description": "last day it applies, YYYY-MM-DD; leave out while it goes on",
+                  "type": "string"
+                },
+                "exercise_id": {
+                  "description": "the exercise's id, from search_exercises",
+                  "type": "string"
+                },
+                "id": {
+                  "description": "an existing goal's id, from get_goals, to keep it; leave out for a new goal",
+                  "type": "string"
+                },
+                "metric": {
+                  "description": "what counts: reps, duration_s (seconds), distance_m (metres) or sets, as the exercise is measured",
+                  "type": "string"
+                },
+                "note": {
+                  "description": "the user's own note, if they gave one",
+                  "type": "string"
+                },
+                "period": {
+                  "description": "day, week (Monday to Sunday) or month",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "exercise_id",
+                "metric",
+                "amount",
+                "period"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "goals"
+        ],
+        "type": "object"
+      },
+      "name": "set_goals",
+      "title": "Set exercise goals"
+    },
+    {
+      "_meta": {
+        "dev.openworkout/profile": "lifterclub"
+      },
+      "annotations": {
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false,
@@ -1069,6 +1226,10 @@
           "timezone": {
             "description": "IANA timezone such as America/New_York; dates like 'today' use it",
             "type": "string"
+          },
+          "tracks_goals": {
+            "description": "true only when the user asks to keep exercise goals, such as 100 push-ups a day; false hides them and keeps what's set",
+            "type": "boolean"
           },
           "tracks_weight": {
             "description": "true only when the user asks to track their body weight; false hides it and keeps what's logged",

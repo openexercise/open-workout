@@ -960,6 +960,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/foods/diet-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest diets a food or recipe on the person's form might be tagged with, without saving anything
+         * @description For one of the person's own foods or recipes, saved or not (docs/diet-tags.md): send what is on
+         *     the form. `keto` and `low_carb` are suggested from the food's own net carbohydrate per 100 g
+         *     (at most 5 g and 10 g: `from: nutrients`). Where this server has it turned on (`/v1/me`
+         *     `diet_suggestions`), a model reads the name, brand and ingredient names and may suggest
+         *     `vegan`, `vegetarian`, `pescatarian`, `paleo` or `carnivore` (`from: model`): a guess, to show
+         *     as one. `model` says what the model did: `answered`, `unavailable`, `limited` (over the
+         *     daily limit of 50) or `off`; the suggestions from the food's numbers come back either way.
+         *
+         *     Nothing is saved and nothing is tagged: the person adds the diets they agree with through
+         *     `diet_flags` on the food or recipe. `gluten_free`, `dairy_free`, `halal` and `kosher` are
+         *     never suggested. Because the name and ingredients may go to a model, it needs the
+         *     health-data consent a meal sentence needs. Health by Mighty's own: not part of the Open Food
+         *     Log core.
+         */
+        post: operations["suggestFoodDiets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/foods/label": {
         parameters: {
             query?: never;
@@ -1368,6 +1400,89 @@ export interface paths {
          *     estimate. `nutrients` is for an item that names no food. Needs health-data consent.
          */
         patch: operations["updateMealItem"];
+        trace?: never;
+    };
+    "/v1/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The user's exercise goals
+         * @description Health by Mighty's own, in no standard's core (docs/exercise-goals.md). A goal is the user's own
+         *     amount of one exercise over a day, an ISO week or a calendar month ("100 push-ups a day"). While
+         *     goals are off (`/v1/me` `goals` or `tracks_goals` false), the list is empty whatever is stored.
+         *     Goals read in calm mode too, as the user's settings.
+         */
+        get: operations["listGoals"];
+        /**
+         * Replace the user's exercise goals
+         * @description The whole list, at most 20; `[]` clears it. A goal sent back with its `id` keeps it; one left out
+         *     is deleted. Set a goal only as the user states it, never suggest one. `metric` must suit how the
+         *     exercise is measured (reps or sets for push-ups; seconds or sets for a plank; metres, seconds or
+         *     sets for a run). `effective_from` defaults to today. To change a goal without rewriting the past,
+         *     end it yesterday (`effective_to`) and add the new one from today: a period is judged by the goal
+         *     in effect on its last day. `exercise_name` and `updated_at` are read only and ignored here. Needs
+         *     `tracks_goals` on (else `invalid_input` on `tracks_goals`) and health-data consent.
+         */
+        put: operations["setGoals"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/goals/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the user's exercise goals stand
+         * @description Each goal over its periods that hold a day `from`..`to` (YYYY-MM-DD in the user's timezone,
+         *     inclusive; today by default, so each goal's current period; a year at most), oldest first.
+         *     Confirmed sets in any workout count, by the local day they were done; warm-ups don't. A period is
+         *     `met`, `underway`, or `under` only once it has ended: never "missed" or "behind", and nothing
+         *     counts periods in a row (`periods_met` of `periods_ended` is a tally). `per_day_to_finish` is
+         *     what's left over the days left, today included, for an underway week or month. In calm mode
+         *     each period keeps its days and `is_logged` and leaves out every number and status.
+         */
+        get: operations["getGoalProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/goals/quick-add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log a few reps, seconds or metres toward a goal
+         * @description One set of one exercise, done now, without starting a session: it goes into the user's day
+         *     workout for today (OWS `x-lifterclub-kind: "day"`, one per local day, made on the first quick
+         *     add), as an entry per exercise. Give exactly one of `reps`, `duration_s` and `distance_m`. Records
+         *     are kept up to date as for any set. Answers with the write and the progress of the exercise's
+         *     goals today. Needs `tracks_goals` on and health-data consent.
+         */
+        post: operations["quickAddToGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/body-weights": {
@@ -1935,6 +2050,8 @@ export interface components {
             meal_photos?: boolean;
             /** @description This server reads photos of food labels (POST /v1/foods/label). When false, offer typing the label's numbers instead. */
             label_photos?: boolean;
+            /** @description A model suggests diet tags for the person's own foods and recipes here (POST /v1/foods/diet-suggestions). When false, don't offer it. */
+            diet_suggestions?: boolean;
             /** @description The apps show the workout log here. When false, Health by Mighty's own apps hide workouts for a nutrition-first launch; the API still serves them. */
             workouts?: boolean;
             /** @description The apps show the food log here. When false, Health by Mighty's web app hides food, targets and meals for a workouts-only deployment; the API still serves them. Never false together with `workouts`. */
@@ -1947,6 +2064,10 @@ export interface components {
             tracks_weight?: boolean;
             /** @description The consent in force names body weight, so a weight will be stored: one from before 2026-11-19 doesn't. Ask before the first weight. */
             weight_consent?: boolean;
+            /** @description This server offers exercise goals (/v1/goals). When false, show nothing of them. */
+            goals?: boolean;
+            /** @description The user turned exercise goals on. Off by default; while off, hide every goal. */
+            tracks_goals?: boolean;
         };
         FeedbackInput: {
             /** @enum {unknown} */
@@ -2358,7 +2479,7 @@ export interface components {
                 meal: components["schemas"]["Meal"];
             }[];
         };
-        /** @description What the credential may read. `workouts`, `deleted_workouts`, `routines`, `exercises`, `exercise_phrases`, `program_enrollments`, `program_suggestions_dismissed` and `imports` come with `workouts:read`; `meals`, `deleted_meals`, `foods`, `recipes`, `saved_meals`, `targets` and `food_phrases` with `meals:read`; `profile` and `body_weights` with `profile:read`. Each workout started from one of the person's routines names it in its OWS `routine` label. */
+        /** @description What the credential may read. `workouts`, `deleted_workouts`, `routines`, `exercises`, `exercise_phrases`, `program_enrollments`, `program_suggestions_dismissed`, `imports` and `goals` come with `workouts:read`; `meals`, `deleted_meals`, `foods`, `recipes`, `saved_meals`, `targets` and `food_phrases` with `meals:read`; `profile` and `body_weights` with `profile:read`. Each workout started from one of the person's routines names it in its OWS `routine` label. */
         LogExport: {
             /** @description The OWS version of the log, with workouts:read (0.1). */
             ows_version?: string;
@@ -2367,6 +2488,8 @@ export interface components {
             profile?: components["schemas"]["Profile"];
             /** @description Every body weight, oldest first, deleted ones too (with `deleted_at`), numbers whatever calm mode says; with `body:read` only. (Health by Mighty's own.) */
             body_weights?: components["schemas"]["BodyWeight"][];
+            /** @description Every exercise goal, whether goals are on or not; with `workouts:read` only (docs/exercise-goals.md). (Health by Mighty's own.) */
+            goals?: components["schemas"]["ExerciseGoal"][];
             /** @description With `meals:read`: the Open Food Log version the food log's keys (foods, meals, deleted_meals) are written to, 0.4. They make an OFL log too. */
             ofl_version?: string;
             /** @description The person's own foods (`usr:`), as Open Food Log foods, oldest first; with `meals:read` only. */
@@ -2824,6 +2947,112 @@ export interface components {
             sets: components["schemas"]["set"][];
             summary: string;
         };
+        /** @description One goal to save. `id` keeps an existing goal; `exercise_name` and `updated_at` are ignored. */
+        GoalInput: {
+            /** Format: uuid */
+            id?: string;
+            exercise_id: string;
+            exercise_name?: string;
+            /** @enum {string} */
+            metric: "reps" | "duration_s" | "distance_m" | "sets";
+            /** @description A whole number except for distance_m. */
+            amount: number;
+            /** @enum {string} */
+            period: "day" | "week" | "month";
+            /**
+             * Format: date
+             * @description Today when left out.
+             */
+            effective_from?: string;
+            /** Format: date */
+            effective_to?: string;
+            note?: string;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        GoalsInput: {
+            goals: components["schemas"]["GoalInput"][];
+        };
+        GoalList: {
+            /** @description False while goals are off: then `goals` is empty whatever is stored. */
+            is_tracking: boolean;
+            goals: components["schemas"]["ExerciseGoal"][];
+        };
+        /** @description One period of a goal. In calm mode only `first`, `last` and `is_logged`. */
+        GoalPeriod: {
+            /** Format: date */
+            first: string;
+            /** Format: date */
+            last: string;
+            /** @description Something counting toward the goal was logged in the period. */
+            is_logged: boolean;
+            total?: number;
+            amount?: number;
+            /** @enum {string} */
+            status?: "met" | "underway" | "under";
+            /** @description What's left over the days left, today included; an underway week or month only. */
+            per_day_to_finish?: number;
+        };
+        GoalProgress: {
+            is_tracking: boolean;
+            /** @description The user hides numbers: periods carry no totals or statuses. */
+            calm_mode: boolean;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /**
+             * Format: date
+             * @description The user's today, by their timezone.
+             */
+            today: string;
+            goals: {
+                goal: components["schemas"]["ExerciseGoal"];
+                periods: components["schemas"]["GoalPeriod"][];
+                /** @description Of the periods ended; left out in calm mode. */
+                periods_met?: number;
+                periods_ended?: number;
+            }[];
+        };
+        QuickAddInput: {
+            exercise_id: string;
+            reps?: number;
+            duration_s?: number;
+            distance_m?: number;
+        };
+        QuickAdded: {
+            logged: components["schemas"]["Logged"];
+            progress: components["schemas"]["GoalProgress"];
+        };
+        /** @description A person's own goal for one exercise over a day, an ISO week or a calendar month, counted from confirmed sets in any workout (docs/exercise-goals.md). (Health by Mighty's own.) */
+        ExerciseGoal: {
+            /** Format: uuid */
+            id: string;
+            /** @description A catalogue exercise or one of the person's own (`usr:`). */
+            exercise_id: string;
+            exercise_name: string;
+            /**
+             * @description What counts: reps, seconds, metres or sets, as the exercise is measured.
+             * @enum {string}
+             */
+            metric: "reps" | "duration_s" | "distance_m" | "sets";
+            amount: number;
+            /**
+             * @description A day, an ISO week from Monday, or a calendar month, in the person's timezone.
+             * @enum {string}
+             */
+            period: "day" | "week" | "month";
+            /** Format: date */
+            effective_from: string;
+            /**
+             * Format: date
+             * @description The last day it applies; absent while it goes on.
+             */
+            effective_to?: string;
+            note?: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
         BodyWeight: {
             /** Format: uuid */
             id: string;
@@ -2916,6 +3145,8 @@ export interface components {
             program_suggestions: boolean;
             /** @description The user turned body weight on (off by default). Off hides it; nothing is deleted. */
             tracks_weight: boolean;
+            /** @description The user turned exercise goals on (off by default). Off hides them; nothing is deleted. */
+            tracks_goals: boolean;
             /** @description The user hides records, totals and progress numbers; don't volunteer them. */
             calm_mode: boolean;
             /**
@@ -3752,6 +3983,8 @@ export interface components {
                 is_at_target?: boolean;
                 /** @description The day isn't over (today, in the user's timezone): its totals are lower bounds. */
                 is_underway?: boolean;
+                /** @description The day's meals against each diet the person says they follow. Absent on a day with no meals, when they follow none, or when calm_mode is true. */
+                diets?: components["schemas"]["DietCount"][];
             }[];
             /** @description Per target, how many days (per day) or meals (per meal) it applied to and was met. Absent when calm_mode is true. */
             targets?: {
@@ -3765,6 +3998,15 @@ export interface components {
             }[];
             /** @description Days where every target that applied was met. Absent when calm_mode is true. */
             days_at_target?: number;
+            /** @description The range's meals against each diet the person says they follow. Absent when they follow none or when calm_mode is true. */
+            diets?: components["schemas"]["DietCount"][];
+        };
+        /** @description How many meals were logged and how many of them fit a diet the person follows: every item's food carries the tag. The rest are not known to fit, which is not the same as not fitting: an untagged or unconfirmed item leaves a meal unknown. Say "fit" and "not tagged", never that a meal broke a diet. */
+        DietCount: {
+            /** @enum {unknown} */
+            diet: "vegan" | "vegetarian" | "pescatarian" | "gluten_free" | "dairy_free" | "halal" | "kosher" | "organic" | "paleo" | "keto" | "carnivore" | "low_carb" | "low_fodmap";
+            meals: number;
+            fit: number;
         };
         /** @description Amounts keyed by nutrient, each in the unit its key names (nutrients.json). A key left out is unknown, never zero. x- keys are a producer's own (x-<vendor>-<name>_<unit>). */
         FoodNutrients: {
@@ -4028,6 +4270,15 @@ export interface components {
             /** @description 1 for a whole name, 0.95 a whole alias, 0.9 a name that starts with the word, else similarity of spelling, at most 0.85. A branded product, listed after other foods of its score, scores at most 0.8, or 0.85 when the query names its brand, so it never matches surely from words. */
             score: number;
         };
+        /** @description A food or recipe as the person has it on their form, saved or not. */
+        DietSuggestionRequest: {
+            name: string;
+            brand?: string;
+            /** @description A recipe's ingredients by name; a single food has none. */
+            ingredients?: string[];
+            /** @description The food's own values; only its carbohydrate and fibre are read. */
+            nutrients_per_100g?: components["schemas"]["FoodNutrients"];
+        };
         /** @description Give nutrients_per_100g, nutrients_per_100ml, nutrients_per_serving with serving, or a label with its nutrients_per_serving. */
         FoodRequest: {
             name: string;
@@ -4261,6 +4512,8 @@ export interface components {
             program_suggestions?: boolean;
             /** @description Show body weight (off by default). Turning it off keeps every weight. */
             tracks_weight?: boolean;
+            /** @description Show exercise goals (off by default). Turning them off keeps every goal. */
+            tracks_goals?: boolean;
             /** @description Hide records, totals and progress numbers. */
             calm_mode?: boolean;
             /**
@@ -6370,6 +6623,46 @@ export interface operations {
             429: components["responses"]["RateLimited"];
         };
     };
+    suggestFoodDiets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DietSuggestionRequest"];
+            };
+        };
+        responses: {
+            /** @description The suggestions, in Open Food Log's order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        suggestions: {
+                            /** @enum {unknown} */
+                            flag: "vegan" | "vegetarian" | "pescatarian" | "paleo" | "keto" | "carnivore" | "low_carb";
+                            /**
+                             * @description model: a model's guess from the name and ingredients. nutrients: the food's own carbohydrate is under the diet's threshold.
+                             * @enum {unknown}
+                             */
+                            from: "model" | "nutrients";
+                        }[];
+                        /** @enum {unknown} */
+                        model: "answered" | "unavailable" | "limited" | "off";
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
     readFoodLabel: {
         parameters: {
             query?: never;
@@ -7169,6 +7462,128 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    listGoals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The goals, in the user's order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    setGoals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalsInput"];
+            };
+        };
+        responses: {
+            /** @description The goals as saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    getGoalProgress: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Each goal's periods. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalProgress"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    quickAddToGoal: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string, up to 200 characters. Retrying with the same key never writes twice. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuickAddInput"];
+            };
+        };
+        responses: {
+            /** @description An earlier request with the same Idempotency-Key; nothing new was stored. */
+            200: {
+                headers: {
+                    "Idempotent-Replayed": components["headers"]["IdempotentReplayed"];
+                    Location: components["headers"]["Location"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuickAdded"];
+                };
+            };
+            /** @description Logged. */
+            201: {
+                headers: {
+                    Location: components["headers"]["Location"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuickAdded"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
             429: components["responses"]["RateLimited"];
         };
     };
