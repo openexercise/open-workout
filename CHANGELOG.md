@@ -20,6 +20,9 @@ Known gaps and deferred work, removed when it ships (and recorded under Unreleas
 
 ## Unreleased
 
+- **Changed:** the MCP profile's goal tools (the reference server's own, not core) take a steps goal: `metric` `steps`
+  with no `exercise_id`, counted from a phone's health store. `api/v1.yaml` adds `PUT` and `DELETE /v1/steps`, `steps`
+  in the export and `steps_consent` on `/v1/me`; the TypeScript client's `/lifterclub` types follow. No core tool changed.
 - **Changed:** the MCP profile's `update_profile` (the reference server's own tool, not core) takes `diets`, the
   diets a person says they follow, and `get_profile` describes them. No core tool changed.
 - **Changed:** the Open Food Log copies follow OFL v0.6 (`schema/ofl/v0`, `api/ofl-core.yaml` and the TypeScript

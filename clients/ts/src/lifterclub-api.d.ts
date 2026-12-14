@@ -1485,6 +1485,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Store each day's steps from the phone's health store
+         * @description A phone sends the day totals Apple Health or Health Connect counted, for the days of the user's
+         *     current steps goals' periods (docs/exercise-goals.md, Steps). Each day replaces what this app sent
+         *     for it before, so sending a day again changes nothing; a day's steps are the largest any app sent.
+         *     From 62 days before the user's today up to their tomorrow. Kept only while `tracks_goals` is on
+         *     (else `invalid_input` on `tracks_goals`), under consent `2026-12-14` or later (`/v1/me`
+         *     `steps_consent`; else `consent_required`), and while the user has a current steps goal (else
+         *     `invalid_input` on `days`). (Health by Mighty's own.)
+         */
+        put: operations["setSteps"];
+        post?: never;
+        /**
+         * Forget every step count
+         * @description Deletes every day's steps the user has, from every app. Needs no consent. (Health by Mighty's own.)
+         */
+        delete: operations["deleteSteps"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/body-weights": {
         parameters: {
             query?: never;
@@ -2068,6 +2098,8 @@ export interface components {
             goals?: boolean;
             /** @description The user turned exercise goals on. Off by default; while off, hide every goal. */
             tracks_goals?: boolean;
+            /** @description The consent in force names daily step counts, so PUT /v1/steps will store them: one from before 2026-12-14 doesn't. A phone sends steps only while this is true. */
+            steps_consent?: boolean;
         };
         FeedbackInput: {
             /** @enum {unknown} */
@@ -2479,7 +2511,7 @@ export interface components {
                 meal: components["schemas"]["Meal"];
             }[];
         };
-        /** @description What the credential may read. `workouts`, `deleted_workouts`, `routines`, `exercises`, `exercise_phrases`, `program_enrollments`, `program_suggestions_dismissed`, `imports` and `goals` come with `workouts:read`; `meals`, `deleted_meals`, `foods`, `recipes`, `saved_meals`, `targets` and `food_phrases` with `meals:read`; `profile` and `body_weights` with `profile:read`. Each workout started from one of the person's routines names it in its OWS `routine` label. */
+        /** @description What the credential may read. `workouts`, `deleted_workouts`, `routines`, `exercises`, `exercise_phrases`, `program_enrollments`, `program_suggestions_dismissed`, `imports`, `goals` and `steps` come with `workouts:read`; `meals`, `deleted_meals`, `foods`, `recipes`, `saved_meals`, `targets` and `food_phrases` with `meals:read`; `profile` and `body_weights` with `profile:read`. Each workout started from one of the person's routines names it in its OWS `routine` label. */
         LogExport: {
             /** @description The OWS version of the log, with workouts:read (0.1). */
             ows_version?: string;
@@ -2490,6 +2522,8 @@ export interface components {
             body_weights?: components["schemas"]["BodyWeight"][];
             /** @description Every exercise goal, whether goals are on or not; with `workouts:read` only (docs/exercise-goals.md). (Health by Mighty's own.) */
             goals?: components["schemas"]["ExerciseGoal"][];
+            /** @description Every day's steps a phone's health store sent, from each app, whether goals are on or not; with `workouts:read` only (docs/exercise-goals.md, Steps). (Health by Mighty's own.) */
+            steps?: components["schemas"]["StepsExport"][];
             /** @description With `meals:read`: the Open Food Log version the food log's keys (foods, meals, deleted_meals) are written to, 0.4. They make an OFL log too. */
             ofl_version?: string;
             /** @description The person's own foods (`usr:`), as Open Food Log foods, oldest first; with `meals:read` only. */
@@ -2947,14 +2981,15 @@ export interface components {
             sets: components["schemas"]["set"][];
             summary: string;
         };
-        /** @description One goal to save. `id` keeps an existing goal; `exercise_name` and `updated_at` are ignored. */
+        /** @description One goal to save. `id` keeps an existing goal; `exercise_name`, `measurement_type` and `updated_at` are ignored. A steps goal (`metric` `steps`) leaves out `exercise_id`; every other goal gives one. */
         GoalInput: {
             /** Format: uuid */
             id?: string;
-            exercise_id: string;
+            exercise_id?: string;
             exercise_name?: string;
+            measurement_type?: components["schemas"]["MeasurementType"];
             /** @enum {string} */
-            metric: "reps" | "duration_s" | "distance_m" | "sets";
+            metric: "reps" | "duration_s" | "distance_m" | "sets" | "steps";
             /** @description A whole number except for distance_m. */
             amount: number;
             /** @enum {string} */
@@ -2969,6 +3004,26 @@ export interface components {
             note?: string;
             /** Format: date-time */
             updated_at?: string;
+        };
+        StepDay: {
+            /**
+             * Format: date
+             * @description The local day, as the phone's health store counted it.
+             */
+            date: string;
+            steps: number;
+        };
+        StepsInput: {
+            days: components["schemas"]["StepDay"][];
+        };
+        StepsExport: {
+            /** Format: date */
+            date: string;
+            steps: number;
+            /** @description The OAuth client that sent it, `web` or `personal_key`. */
+            source_client: string;
+            /** Format: date-time */
+            updated_at: string;
         };
         GoalsInput: {
             goals: components["schemas"]["GoalInput"][];
@@ -3024,18 +3079,20 @@ export interface components {
             logged: components["schemas"]["Logged"];
             progress: components["schemas"]["GoalProgress"];
         };
-        /** @description A person's own goal for one exercise over a day, an ISO week or a calendar month, counted from confirmed sets in any workout (docs/exercise-goals.md). (Health by Mighty's own.) */
+        /** @description A person's own goal for one exercise over a day, an ISO week or a calendar month, counted from confirmed sets in any workout, or for their daily steps, counted from what their phone's health store sent (PUT /v1/steps; docs/exercise-goals.md). (Health by Mighty's own.) */
         ExerciseGoal: {
             /** Format: uuid */
             id: string;
-            /** @description A catalogue exercise or one of the person's own (`usr:`). */
-            exercise_id: string;
-            exercise_name: string;
+            /** @description A catalogue exercise or one of the person's own (`usr:`). Absent on a steps goal. */
+            exercise_id?: string;
+            /** @description Absent on a steps goal. */
+            exercise_name?: string;
+            measurement_type?: components["schemas"]["MeasurementType"];
             /**
-             * @description What counts: reps, seconds, metres or sets, as the exercise is measured.
+             * @description What counts: reps, seconds, metres or sets, as the exercise is measured, or the day's steps.
              * @enum {string}
              */
-            metric: "reps" | "duration_s" | "distance_m" | "sets";
+            metric: "reps" | "duration_s" | "distance_m" | "sets" | "steps";
             amount: number;
             /**
              * @description A day, an ISO week from Monday, or a calendar month, in the person's timezone.
@@ -7584,6 +7641,55 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["Unprocessable"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    setSteps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepsInput"];
+            };
+        };
+        responses: {
+            /** @description The days as stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepsInput"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    deleteSteps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["RateLimited"];
         };
     };
