@@ -244,7 +244,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "How each exercise goal stands over its periods holding a day from..to (today by default): the total, the amount, its status, and for an underway week or month what's left a day to finish. Sets in any workout count. Goals are the user's own: set one only as they state it, and never suggest one. A period is met, underway, or under once it has ended; never call it missed or behind, and never count days or weeks in a row. In calm mode the numbers are left out: say whether something was logged, not how much.",
+      "description": "How each exercise goal stands over its periods holding a day from..to (today by default): the total, the amount, its status, and for an underway week or month what's left a day to finish. Sets in any workout count; steps are what the user's phone counted in Apple Health or Health Connect. Goals are the user's own: set one only as they state it, and never suggest one. A period is met, underway, or under once it has ended; never call it missed or behind, and never count days or weeks in a row. In calm mode the numbers are left out: say whether something was logged, not how much.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -271,7 +271,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "The user's exercise goals: an amount of one exercise a day, week or month, such as 100 push-ups a day. Empty while goals are off (update_profile tracks_goals turns them on). Goals are the user's own: set one only as they state it, and never suggest one. A period is met, underway, or under once it has ended; never call it missed or behind, and never count days or weeks in a row. In calm mode the numbers are left out: say whether something was logged, not how much.",
+      "description": "The user's exercise goals: an amount of one exercise a day, week or month, such as 100 push-ups a day, or of steps, such as 10,000 steps a day. Empty while goals are off (update_profile tracks_goals turns them on). Goals are the user's own: set one only as they state it, and never suggest one. A period is met, underway, or under once it has ended; never call it missed or behind, and never count days or weeks in a row. In calm mode the numbers are left out: say whether something was logged, not how much.",
       "inputSchema": {
         "additionalProperties": false,
         "type": "object"
@@ -543,7 +543,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Log a few reps, seconds or metres the user just did toward a goal (\"did 20 push-ups\"), without starting a workout: it goes into one workout for the whole day. Prefer it to log_workout for an exercise the user has a goal for, done on its own outside a session. Only numbers they stated. Answers with the goal's progress today. Goals are the user's own: set one only as they state it, and never suggest one. A period is met, underway, or under once it has ended; never call it missed or behind, and never count days or weeks in a row. In calm mode the numbers are left out: say whether something was logged, not how much.",
+      "description": "Log a few reps, seconds or metres the user just did toward a goal (\"did 20 push-ups\"), without starting a workout: it goes into one workout for the whole day. Prefer it to log_workout for an exercise the user has a goal for, done on its own outside a session. Only numbers they stated. Not for steps: the user's phone sends those. Answers with the goal's progress today. Goals are the user's own: set one only as they state it, and never suggest one. A period is met, underway, or under once it has ended; never call it missed or behind, and never count days or weeks in a row. In calm mode the numbers are left out: say whether something was logged, not how much.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -935,7 +935,7 @@
                   "type": "string"
                 },
                 "exercise_id": {
-                  "description": "the exercise's id, from search_exercises",
+                  "description": "the exercise's id, from search_exercises; leave out for a steps goal",
                   "type": "string"
                 },
                 "id": {
@@ -943,7 +943,7 @@
                   "type": "string"
                 },
                 "metric": {
-                  "description": "what counts: reps, duration_s (seconds), distance_m (metres) or sets, as the exercise is measured",
+                  "description": "what counts: reps, duration_s (seconds), distance_m (metres) or sets, as the exercise is measured; or steps, the day's steps, for a goal with no exercise",
                   "type": "string"
                 },
                 "note": {
@@ -956,7 +956,6 @@
                 }
               },
               "required": [
-                "exercise_id",
                 "metric",
                 "amount",
                 "period"

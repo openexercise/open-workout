@@ -2347,6 +2347,47 @@ paths:
         "422": { $ref: "#/components/responses/Unprocessable" }
         "429": { $ref: "#/components/responses/RateLimited" }
 
+  /v1/steps:
+    put:
+      operationId: setSteps
+      summary: Store each day's steps from the phone's health store
+      description: |
+        A phone sends the day totals Apple Health or Health Connect counted, for the days of the user's
+        current steps goals' periods (docs/exercise-goals.md, Steps). Each day replaces what this app sent
+        for it before, so sending a day again changes nothing; a day's steps are the largest any app sent.
+        From 62 days before the user's today up to their tomorrow. Kept only while `tracks_goals` is on
+        (else `invalid_input` on `tracks_goals`), under consent `2026-12-14` or later (`/v1/me`
+        `steps_consent`; else `consent_required`), and while the user has a current steps goal (else
+        `invalid_input` on `days`). (Health by Mighty's own.)
+      tags: [Goals]
+      security: [{ oauth2: [workouts:write] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StepsInput" }
+      responses:
+        "200":
+          description: The days as stored.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StepsInput" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    delete:
+      operationId: deleteSteps
+      summary: Forget every step count
+      description: Deletes every day's steps the user has, from every app. Needs no consent. (Health by Mighty's own.)
+      tags: [Goals]
+      security: [{ oauth2: [workouts:write] }]
+      responses:
+        "204": { description: Deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
   /v1/body-weights:
     get:
       operationId: listBodyWeights
@@ -3299,6 +3340,7 @@ components:
         weight_consent: { type: boolean, description: "The consent in force names body weight, so a weight will be stored: one from before 2026-11-19 doesn't. Ask before the first weight." }
         goals: { type: boolean, description: "This server offers exercise goals (/v1/goals). When false, show nothing of them." }
         tracks_goals: { type: boolean, description: "The user turned exercise goals on. Off by default; while off, hide every goal." }
+        steps_consent: { type: boolean, description: "The consent in force names daily step counts, so PUT /v1/steps will store them: one from before 2026-12-14 doesn't. A phone sends steps only while this is true." }
 
     FeedbackInput:
       type: object
@@ -3771,7 +3813,7 @@ components:
     LogExport:
       x-ows-core-as: OWSExport
       x-ofl-core-as: OFLExport
-      description: What the credential may read. `workouts`, `deleted_workouts`, `routines`, `exercises`, `exercise_phrases`, `program_enrollments`, `program_suggestions_dismissed`, `imports` and `goals` come with `workouts:read`; `meals`, `deleted_meals`, `foods`, `recipes`, `saved_meals`, `targets` and `food_phrases` with `meals:read`; `profile` and `body_weights` with `profile:read`. Each workout started from one of the person's routines names it in its OWS `routine` label.
+      description: What the credential may read. `workouts`, `deleted_workouts`, `routines`, `exercises`, `exercise_phrases`, `program_enrollments`, `program_suggestions_dismissed`, `imports`, `goals` and `steps` come with `workouts:read`; `meals`, `deleted_meals`, `foods`, `recipes`, `saved_meals`, `targets` and `food_phrases` with `meals:read`; `profile` and `body_weights` with `profile:read`. Each workout started from one of the person's routines names it in its OWS `routine` label.
       type: object
       required: [exported_at, consents]
       properties:
@@ -3790,6 +3832,12 @@ components:
           description: "Every exercise goal, whether goals are on or not; with `workouts:read` only (docs/exercise-goals.md). (Health by Mighty's own.)"
           type: array
           items: { $ref: "#/components/schemas/ExerciseGoal" }
+        steps:
+          x-ows-core: false
+          x-ofl-core: false
+          description: "Every day's steps a phone's health store sent, from each app, whether goals are on or not; with `workouts:read` only (docs/exercise-goals.md, Steps). (Health by Mighty's own.)"
+          type: array
+          items: { $ref: "#/components/schemas/StepsExport" }
         ofl_version: { type: string, description: "With `meals:read`: the Open Food Log version the food log's keys (foods, meals, deleted_meals) are written to, 0.4. They make an OFL log too." }
         foods:
           description: The person's own foods (`usr:`), as Open Food Log foods, oldest first; with `meals:read` only.
@@ -4329,20 +4377,46 @@ components:
         summary: { type: string }
 
     GoalInput:
-      description: One goal to save. `id` keeps an existing goal; `exercise_name` and `updated_at` are ignored.
+      description: One goal to save. `id` keeps an existing goal; `exercise_name`, `measurement_type` and `updated_at` are ignored. A steps goal (`metric` `steps`) leaves out `exercise_id`; every other goal gives one.
       type: object
       additionalProperties: false
-      required: [exercise_id, metric, amount, period]
+      required: [metric, amount, period]
       properties:
         id: { type: string, format: uuid }
         exercise_id: { type: string }
         exercise_name: { type: string }
-        metric: { type: string, enum: [reps, duration_s, distance_m, sets] }
+        measurement_type: { $ref: "#/components/schemas/MeasurementType" }
+        metric: { type: string, enum: [reps, duration_s, distance_m, sets, steps] }
         amount: { type: number, exclusiveMinimum: 0, maximum: 10000000, description: "A whole number except for distance_m." }
         period: { type: string, enum: [day, week, month] }
         effective_from: { type: string, format: date, description: Today when left out. }
         effective_to: { type: string, format: date }
         note: { type: string, maxLength: 500 }
+        updated_at: { type: string, format: date-time }
+    StepDay:
+      type: object
+      additionalProperties: false
+      required: [date, steps]
+      properties:
+        date: { type: string, format: date, description: "The local day, as the phone's health store counted it." }
+        steps: { type: integer, minimum: 0, maximum: 200000 }
+    StepsInput:
+      type: object
+      additionalProperties: false
+      required: [days]
+      properties:
+        days:
+          type: array
+          minItems: 1
+          maxItems: 62
+          items: { $ref: "#/components/schemas/StepDay" }
+    StepsExport:
+      type: object
+      required: [date, steps, source_client, updated_at]
+      properties:
+        date: { type: string, format: date }
+        steps: { type: integer }
+        source_client: { type: string, description: "The OAuth client that sent it, `web` or `personal_key`." }
         updated_at: { type: string, format: date-time }
     GoalsInput:
       type: object
@@ -4410,14 +4484,15 @@ components:
         logged: { $ref: "#/components/schemas/Logged" }
         progress: { $ref: "#/components/schemas/GoalProgress" }
     ExerciseGoal:
-      description: "A person's own goal for one exercise over a day, an ISO week or a calendar month, counted from confirmed sets in any workout (docs/exercise-goals.md). (Health by Mighty's own.)"
+      description: "A person's own goal for one exercise over a day, an ISO week or a calendar month, counted from confirmed sets in any workout, or for their daily steps, counted from what their phone's health store sent (PUT /v1/steps; docs/exercise-goals.md). (Health by Mighty's own.)"
       type: object
-      required: [id, exercise_id, exercise_name, metric, amount, period, effective_from, updated_at]
+      required: [id, metric, amount, period, effective_from, updated_at]
       properties:
         id: { type: string, format: uuid }
-        exercise_id: { type: string, description: "A catalogue exercise or one of the person's own (`usr:`)." }
-        exercise_name: { type: string }
-        metric: { type: string, enum: [reps, duration_s, distance_m, sets], description: "What counts: reps, seconds, metres or sets, as the exercise is measured." }
+        exercise_id: { type: string, description: "A catalogue exercise or one of the person's own (`usr:`). Absent on a steps goal." }
+        exercise_name: { type: string, description: Absent on a steps goal. }
+        measurement_type: { $ref: "#/components/schemas/MeasurementType" }
+        metric: { type: string, enum: [reps, duration_s, distance_m, sets, steps], description: "What counts: reps, seconds, metres or sets, as the exercise is measured, or the day's steps." }
         amount: { type: number, exclusiveMinimum: 0 }
         period: { type: string, enum: [day, week, month], description: "A day, an ISO week from Monday, or a calendar month, in the person's timezone." }
         effective_from: { type: string, format: date }
