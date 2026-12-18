@@ -1579,6 +1579,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/body-weights/external/{external_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ID this app sent the weight with (`external_id` on `POST /v1/body-weights`). */
+                external_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete the body weight this app sent with an ID of its own
+         * @description For an app that copies weights from somewhere else, such as Apple Health: when the original is
+         *     deleted there, this removes the weight it became here. Only this app's own (external IDs are per
+         *     app). A weight already deleted stays deleted (204); one never sent is `not_found`. Restorable for
+         *     10 minutes like any delete (`POST /v1/body-weights/{id}/restore`). (Health by Mighty's own.)
+         */
+        delete: operations["deleteBodyWeightByExternalID"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/body-weights/{id}/restore": {
         parameters: {
             query?: never;
@@ -2072,6 +2098,8 @@ export interface components {
             onboarded: boolean;
             /** @description Health-data consent is in force; writes need it. */
             health_consent: boolean;
+            /** @description False while the consent in force is an older version than the current wording: ask the person to read and agree to it on their account page. What the older one covers carries on meanwhile. True with no consent at all (see `health_consent`). */
+            consent_current?: boolean;
             /** @description The consent in force covers meals too, so meal writes will be accepted: an older one covers workouts only. */
             meal_consent?: boolean;
             /** @description The consent in force covers meal photos too, so a photo will be read: one from before 2026-11-12 covers meals typed or picked only. Ask before the camera opens. */
@@ -2474,6 +2502,7 @@ export interface components {
                 exercise_id: string;
                 exercise_name: string;
                 load?: components["schemas"]["ProgramNumber"];
+                /** @description How it was worked out, in the account's language, else the best of Accept-Language's, else English. */
                 explanation: string;
                 /** @description Always false for a routine. */
                 needs_start: boolean;
@@ -2553,7 +2582,10 @@ export interface components {
                 version: string;
                 /** Format: date-time */
                 granted_at: string;
-                /** Format: date-time */
+                /**
+                 * Format: date-time
+                 * @description When this consent ended: withdrawn, or replaced by a later version the person agreed to, which is then the next row of its kind.
+                 */
                 withdrawn_at: string | null;
             }[];
             routines?: components["schemas"]["Routine"][];
@@ -2589,6 +2621,7 @@ export interface components {
                     exercise_id: string;
                     exercise_name: string;
                     load?: components["schemas"]["ProgramNumber"];
+                    /** @description How it was worked out, in the account's language, else the best of Accept-Language's, else English. */
                     explanation: string;
                     needs_start: boolean;
                     /** @description The key in starting_numbers this slot reads, when it reads one: the exercise ID, or, for a lift the program reads more than one way (a heavy and a light tier, say), the exercise ID, @ and the first day that reads it this way, such as oec:barbell-back-squat@a2. Send the number under this key. */
@@ -3213,6 +3246,8 @@ export interface components {
             language: "en" | "es" | "fr" | "de" | null;
             /** @description Whether workouts can be logged. */
             health_consent: boolean;
+            /** @description The consent in force names the diets a person follows, so halal or kosher can be added to `diets`: one from before 2026-12-14.1 doesn't, and adding either is `consent_required`. Other diets take any consent. */
+            diet_consent?: boolean;
             summary: string;
         };
         ImportJob: {
@@ -7814,6 +7849,31 @@ export interface operations {
                 content?: never;
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    deleteBodyWeightByExternalID: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ID this app sent the weight with (`external_id` on `POST /v1/body-weights`). */
+                external_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted, or already deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

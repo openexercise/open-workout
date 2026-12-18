@@ -19,7 +19,7 @@ import { existsSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 
-import yaml from 'js-yaml'
+import { load as loadYAML } from 'js-yaml'
 import openapiTS, { astToString } from 'openapi-typescript'
 
 import { bundleOFL, dropValidationOnly } from './ofl-bundle.mjs'
@@ -41,7 +41,7 @@ function find(env, here, published) {
 async function generate(specURL, file, what) {
   // The full API refers to the published OFL schemas; they're copied in first (scripts/ofl-bundle.mjs).
   // Here they're in docs/ofl/v0; in open-workout, the publish script puts them in schema/ofl/v0.
-  const spec = yaml.load(await readFile(specURL, 'utf8'))
+  const spec = loadYAML(await readFile(specURL, 'utf8'))
   const inDocs = specURL.pathname.includes('/docs/openapi/')
   bundleOFL(spec, new URL(inDocs ? '../ofl/v0/' : '../schema/ofl/v0/', specURL), inDocs ? '../ofl/v0/' : '../schema/ofl/v0/')
   // The OFL core carries the published schemas whole, validation included; the types leave that out.
