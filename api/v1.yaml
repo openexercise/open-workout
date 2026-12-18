@@ -2501,6 +2501,26 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/RateLimited" }
 
+  /v1/body-weights/external/{external_id}:
+    parameters:
+      - { name: external_id, in: path, required: true, schema: { type: string, maxLength: 200 }, description: "The ID this app sent the weight with (`external_id` on `POST /v1/body-weights`)." }
+    delete:
+      operationId: deleteBodyWeightByExternalID
+      summary: Delete the body weight this app sent with an ID of its own
+      description: |
+        For an app that copies weights from somewhere else, such as Apple Health: when the original is
+        deleted there, this removes the weight it became here. Only this app's own (external IDs are per
+        app). A weight already deleted stays deleted (204); one never sent is `not_found`. Restorable for
+        10 minutes like any delete (`POST /v1/body-weights/{id}/restore`). (Health by Mighty's own.)
+      tags: [Profile]
+      security: [{ oauth2: [body:write] }]
+      responses:
+        "204": { description: "Deleted, or already deleted." }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
   /v1/body-weights/{id}/restore:
     parameters:
       - $ref: "#/components/parameters/ID"
@@ -3327,6 +3347,7 @@ components:
         language: { type: [string, "null"], enum: [en, es, fr, de, null], description: "The language the web app shows, or null to follow the browser. Sentence logging, assistants and the server's own pages stay English." }
         onboarded: { type: boolean, description: The account has finished its setup form. }
         health_consent: { type: boolean, description: Health-data consent is in force; writes need it. }
+        consent_current: { type: boolean, description: "False while the consent in force is an older version than the current wording: ask the person to read and agree to it on their account page. What the older one covers carries on meanwhile. True with no consent at all (see `health_consent`)." }
         meal_consent: { type: boolean, description: "The consent in force covers meals too, so meal writes will be accepted: an older one covers workouts only." }
         photo_consent: { type: boolean, description: "The consent in force covers meal photos too, so a photo will be read: one from before 2026-11-12 covers meals typed or picked only. Ask before the camera opens." }
         meal_photos: { type: boolean, description: "This server reads meal photos. When false, a photo is refused as photo_unread: offer typing instead of a camera." }
@@ -3800,7 +3821,7 @@ components:
               exercise_id: { type: string }
               exercise_name: { type: string }
               load: { $ref: "#/components/schemas/ProgramNumber" }
-              explanation: { type: string }
+              explanation: { type: string, description: "How it was worked out, in the account's language, else the best of Accept-Language's, else English." }
               needs_start: { type: boolean, description: Always false for a routine. }
               rule: { $ref: "#/components/schemas/RoutineRule" }
               is_default: { type: boolean, description: The rule is the default for the row's shape. }
@@ -3887,7 +3908,7 @@ components:
               kind: { type: string, enum: [health_data, program_counts] }
               version: { type: string }
               granted_at: { type: string, format: date-time }
-              withdrawn_at: { type: [string, "null"], format: date-time }
+              withdrawn_at: { type: [string, "null"], format: date-time, description: "When this consent ended: withdrawn, or replaced by a later version the person agreed to, which is then the next row of its kind." }
         routines:
           type: array
           items: { $ref: "#/components/schemas/Routine" }
@@ -3948,7 +3969,7 @@ components:
                     exercise_id: { type: string }
                     exercise_name: { type: string }
                     load: { $ref: "#/components/schemas/ProgramNumber" }
-                    explanation: { type: string }
+                    explanation: { type: string, description: "How it was worked out, in the account's language, else the best of Accept-Language's, else English." }
                     needs_start: { type: boolean }
                     start_key:
                       type: string
@@ -4572,6 +4593,7 @@ components:
         calm_mode: { type: boolean, description: "The user hides records, totals and progress numbers; don't volunteer them." }
         language: { type: [string, "null"], enum: [en, es, fr, de, null], description: "The language the web app shows, or null to follow the browser. Sentence logging, assistants and the server's own pages stay English." }
         health_consent: { type: boolean, description: Whether workouts can be logged. }
+        diet_consent: { type: boolean, description: "The consent in force names the diets a person follows, so halal or kosher can be added to `diets`: one from before 2026-12-14.1 doesn't, and adding either is `consent_required`. Other diets take any consent." }
         summary: { type: string }
 
     ImportJob:
