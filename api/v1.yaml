@@ -3794,19 +3794,41 @@ components:
       type: object
       description: >-
         How a routine row's next weight is suggested; leave it out for the default for the row's
-        shape. linear adds the increment when every set reaches reps_min; double works up the rep
-        range, then adds it. Both need sets and reps_min, double a range. off makes no suggestion.
+        shape. A session counts only when every planned set reached its reps at the session's
+        heaviest weight; a lighter set is a short session, as a missed rep is. linear adds the
+        increment after such a session, or, with success total_reps, when the planned sets' reps add
+        up to at least reps. double works up the rep range, then adds it. increment_table reads the
+        last set as as many reps as possible and adds the increment of the highest band it reached.
+        Each needs sets and reps_min, double a range. off makes no suggestion. After 3 short sessions
+        at one weight, the suggestion drops 10%.
       required: [type]
       additionalProperties: false
       properties:
-        type: { enum: [linear, double, "off"] }
+        type: { enum: [linear, double, increment_table, "off"] }
         increment:
-          type: object
-          required: [value, unit]
-          additionalProperties: false
-          properties:
-            value: { type: number, exclusiveMinimum: 0, maximum: 50 }
-            unit: { $ref: "#/components/schemas/Unit" }
+          description: linear and double only.
+          $ref: "#/components/schemas/RoutineIncrement"
+        success: { enum: [all_sets, total_reps], description: "linear only: all_sets (the default), or total_reps, which needs reps." }
+        reps: { type: integer, minimum: 1, description: "With success total_reps: the planned sets' reps that make a session count, at most what the planned sets can reach." }
+        bands:
+          description: increment_table only, 1 to 5 in rising reps_min. Reps on the last set from reps_min add that band's increment.
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            type: object
+            required: [reps_min, increment]
+            additionalProperties: false
+            properties:
+              reps_min: { type: integer, minimum: 0 }
+              increment: { $ref: "#/components/schemas/RoutineIncrement" }
+    RoutineIncrement:
+      type: object
+      required: [value, unit]
+      additionalProperties: false
+      properties:
+        value: { type: number, exclusiveMinimum: 0, maximum: 50 }
+        unit: { $ref: "#/components/schemas/Unit" }
     RoutineTargets:
       type: object
       required: [label, targets]
@@ -3823,6 +3845,10 @@ components:
               load: { $ref: "#/components/schemas/ProgramNumber" }
               explanation: { type: string, description: "How it was worked out, in the account's language, else the best of Accept-Language's, else English." }
               needs_start: { type: boolean, description: Always false for a routine. }
+              sets:
+                description: The row's sets as groups, when its rule reads one of them apart, as increment_table reads the last set for as many reps as possible (amrap).
+                type: array
+                items: { $ref: "../schema/v0/program.json#/$defs/setGroup" }
               rule: { $ref: "#/components/schemas/RoutineRule" }
               is_default: { type: boolean, description: The rule is the default for the row's shape. }
     OWSExport:

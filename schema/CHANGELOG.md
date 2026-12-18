@@ -6,6 +6,14 @@ RFCs in `openexercise/open-workout`.
 
 ## v0
 
+- 2026-12-18: a routine row's `progression` takes more of a program slot's rule vocabulary: `type`
+  `increment_table` with `bands` (the row's last set is done for as many reps as possible, and the band
+  its reps reach gives the increment), and on `linear`, `success` (`all_sets`, the default, or
+  `total_reps` with `reps`). A row's rule now counts a session only when every planned set reached its
+  reps at the session's heaviest working weight: a lighter set is a short session (`routine.json`
+  `rule`, SPEC section 5). Additive for documents; a reader that doesn't know the new members SHOULD
+  treat the rule as absent.
+
 - 2026-12-10: **0.3. Breaking** for routines (decided 2026-12-10, before any outside app writes them): a
   routine row's `exercise_id` and `name` become `exercise: {id, name}`, as a workout entry names its
   exercise; its numeric `load` and `unit` become a `load` object (`workout.json#/$defs/load`); its and a

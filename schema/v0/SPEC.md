@@ -94,6 +94,12 @@ as a `load` (`{value, unit}`), and its rest as `rest_s`, as a program's slot doe
 routine was copied from is `from_program`. Before 0.3 these were `exercise_id` and `name`, a numeric
 `load` with `unit`, `rest_seconds` and `source`: a reader SHOULD still read them until v1.
 
+A routine row's `progression` uses a program slot's rule vocabulary (`linear`, `double`,
+`increment_table`, `success: total_reps`), read against the row's own sets. A session counts only when
+every planned set reached its reps at the session's heaviest working weight: a lighter set makes it a
+short session, as a missed rep does. Under `increment_table`, the row's last set is the one done for as
+many reps as possible.
+
 ## 6. The log
 
 A log holds a person's workouts (newest first), their routines, and the workouts they deleted

@@ -20,6 +20,11 @@ Known gaps and deferred work, removed when it ships (and recorded under Unreleas
 
 ## Unreleased
 
+- **Changed:** a routine row's `progression` (`schema/v0/routine.json`) takes more of a program slot's rule:
+  `increment_table` with `bands`, which reads the row's last set for as many reps as possible, and `success:
+  total_reps` with `reps` on `linear`. A rule counts a session only when every planned set reached its reps at the
+  session's heaviest weight (SPEC section 5). `api/v1.yaml` adds the same to `RoutineRule` and `sets` to a routine
+  target; the TypeScript client's core and `/lifterclub` types follow. Additive for documents.
 - **Changed:** the MCP profile's goal tools (the reference server's own, not core) take a steps goal: `metric` `steps`
   with no `exercise_id`, counted from a phone's health store. `api/v1.yaml` adds `PUT` and `DELETE /v1/steps`, `steps`
   in the export and `steps_consent` on `/v1/me`; the TypeScript client's `/lifterclub` types follow. No core tool changed.
