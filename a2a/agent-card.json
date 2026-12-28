@@ -1,0 +1,349 @@
+{
+  "defaultInputModes": [
+    "text/plain",
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "text/plain",
+    "application/json"
+  ],
+  "description": "Keeps a person's workout log in the Open Workout Schema: logs workouts from their words or from an Open Workout document, looks exercises up in the Open Exercise Catalogue, reads their workouts back, and reports personal records and exercise progress. Numbers are only what the person stated; anything assumed is marked as estimated, and unsure exercises are asked about before they count.",
+  "documentationUrl": "https://lifterclub.com/developers",
+  "name": "Health by Mighty workout agent",
+  "provider": {
+    "organization": "Mighty",
+    "url": "https://lifterclub.com"
+  },
+  "version": "v0",
+  "skills": [
+    {
+      "description": "Save a workout to the person's training log. Send an Open Workout Schema workout (https://openworkout.dev/schema/v0/workout.json) as a data part, or the person's own words as a text part. Numbers are only what was stated; anything inferred is marked as estimated. When an exercise isn't certain, the task asks for input with candidates: answer on the same task with a data part {\"confirmations\": [{\"entry_id\", \"exercise_id\"}]}. The result is the logged workout as an Open Workout document in a data part, with a one-line summary and any new personal records. Retrying a message with the same messageId never logs twice.",
+      "examples": [
+        "squat 5x5 at 225, bench 3x8 at 185",
+        "5k run in 26:30"
+      ],
+      "id": "log-workout",
+      "inputModes": [
+        "text/plain",
+        "application/json"
+      ],
+      "name": "Log a workout",
+      "outputModes": [
+        "text/plain",
+        "application/json"
+      ],
+      "securityRequirements": [
+        {
+          "schemes": {
+            "oauth": {
+              "list": [
+                "workouts:write"
+              ]
+            }
+          }
+        }
+      ],
+      "tags": [
+        "fitness",
+        "workout log",
+        "open workout",
+        "openworkout:core"
+      ],
+      "security": [
+        {
+          "oauth": [
+            "workouts:write"
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Find exercises in the catalogue and the person's custom exercises by name or shorthand: a data part {\"query\": \"bench press\", \"equipment\": \"barbell\", \"muscle\": \"chest\", \"limit\": 10}, or the name as text. Use an exercise's ID (e.g. oec:barbell-bench-press) in a workout entry to log exactly that exercise.",
+      "examples": [
+        "rdl",
+        "{\"query\": \"cable fly\", \"muscle\": \"chest\"}"
+      ],
+      "id": "exercise-lookup",
+      "inputModes": [
+        "text/plain",
+        "application/json"
+      ],
+      "name": "Look up an exercise",
+      "outputModes": [
+        "text/plain",
+        "application/json"
+      ],
+      "securityRequirements": [
+        {
+          "schemes": {
+            "oauth": {
+              "list": [
+                "workouts:read"
+              ]
+            }
+          }
+        }
+      ],
+      "tags": [
+        "fitness",
+        "exercises",
+        "open exercise",
+        "open workout",
+        "openworkout:core"
+      ],
+      "security": [
+        {
+          "oauth": [
+            "workouts:read"
+          ]
+        }
+      ]
+    },
+    {
+      "description": "List the person's logged workouts between two days, newest first, as Open Workout documents: a data part {\"from\": \"2026-11-01\", \"to\": \"2026-11-12\", \"exercise\": \"oec:barbell-bench-press\", \"limit\": 10} (days in the person's timezone; from defaults to 30 days before to, to defaults to today; limit defaults to 10, max 100). Read this before advising on training or saying what they did last time.",
+      "examples": [
+        "{\"from\": \"2026-11-01\", \"to\": \"2026-11-12\"}"
+      ],
+      "id": "get-workouts",
+      "inputModes": [
+        "application/json"
+      ],
+      "name": "Get workouts",
+      "outputModes": [
+        "text/plain",
+        "application/json"
+      ],
+      "securityRequirements": [
+        {
+          "schemes": {
+            "oauth": {
+              "list": [
+                "workouts:read"
+              ]
+            }
+          }
+        }
+      ],
+      "tags": [
+        "fitness",
+        "workout log",
+        "open workout",
+        "openworkout:core"
+      ],
+      "security": [
+        {
+          "oauth": [
+            "workouts:read"
+          ]
+        }
+      ]
+    },
+    {
+      "description": "The person's current personal records (heaviest load, estimated 1RM, best set volume) with the date and set: a data part {\"exercise\": \"oec:barbell-bench-press\"} or {} for all, with metadata.skill \"personal-records\". Numbers are left out when the person has asked not to see them: don't work them out.",
+      "examples": [
+        "{\"exercise\": \"oec:barbell-back-squat\"}",
+        "{}"
+      ],
+      "id": "personal-records",
+      "inputModes": [
+        "application/json"
+      ],
+      "name": "Personal records",
+      "outputModes": [
+        "text/plain",
+        "application/json"
+      ],
+      "securityRequirements": [
+        {
+          "schemes": {
+            "oauth": {
+              "list": [
+                "workouts:read"
+              ]
+            }
+          }
+        }
+      ],
+      "tags": [
+        "fitness",
+        "records",
+        "open workout",
+        "openworkout:core"
+      ],
+      "security": [
+        {
+          "oauth": [
+            "workouts:read"
+          ]
+        }
+      ]
+    },
+    {
+      "description": "A series of one metric for one exercise, one point per session, with the formula used: a data part {\"exercise\": \"oec:barbell-bench-press\", \"metric\": \"e1rm\", \"from\": \"2026-08-01\", \"to\": \"2026-11-12\"} (metric: e1rm, top_set or volume; from defaults to 90 days before to). Quote the formula when presenting estimated 1RMs.",
+      "examples": [
+        "{\"exercise\": \"oec:barbell-bench-press\", \"metric\": \"e1rm\"}"
+      ],
+      "id": "exercise-progress",
+      "inputModes": [
+        "application/json"
+      ],
+      "name": "Exercise progress",
+      "outputModes": [
+        "text/plain",
+        "application/json"
+      ],
+      "securityRequirements": [
+        {
+          "schemes": {
+            "oauth": {
+              "list": [
+                "workouts:read"
+              ]
+            }
+          }
+        }
+      ],
+      "tags": [
+        "fitness",
+        "progress",
+        "open workout",
+        "openworkout:core"
+      ],
+      "security": [
+        {
+          "oauth": [
+            "workouts:read"
+          ]
+        }
+      ]
+    },
+    {
+      "description": "Read a pasted training plan into draft routines, one per training day, with target sets and reps from the text, matched to Open Exercise catalogue IDs. Send the plan as a text part with metadata.skill \"parse-routine\". Nothing is saved; numbers the plan doesn't state are never added.",
+      "examples": [
+        "Day 1 Upper: Bench 4x8, Row 4x10. Day 2 Lower: Squat 5x5, RDL 3x8."
+      ],
+      "id": "parse-routine",
+      "inputModes": [
+        "text/plain"
+      ],
+      "name": "Parse a training plan",
+      "outputModes": [
+        "text/plain",
+        "application/json"
+      ],
+      "securityRequirements": [
+        {
+          "schemes": {
+            "oauth": {
+              "list": [
+                "workouts:write"
+              ]
+            }
+          }
+        }
+      ],
+      "tags": [
+        "fitness",
+        "routines",
+        "open workout",
+        "openworkout:lifterclub"
+      ],
+      "security": [
+        {
+          "oauth": [
+            "workouts:write"
+          ]
+        }
+      ]
+    }
+  ],
+  "securitySchemes": {
+    "oauth": {
+      "type": "oauth2",
+      "description": "OAuth 2.1 with PKCE. Register at the authorization server's registration endpoint (RFC 7591) or with a client ID metadata document, and ask for a token for this agent's URL as the resource (RFC 8707).",
+      "oauth2MetadataUrl": "https://api.lifterclub.com/.well-known/oauth-authorization-server",
+      "flows": {
+        "authorizationCode": {
+          "authorizationUrl": "https://api.lifterclub.com/oauth/authorize",
+          "refreshUrl": "https://api.lifterclub.com/oauth/token",
+          "scopes": {
+            "workouts:read": "See the person's workouts, records, progress and exercises",
+            "workouts:write": "Add and change the person's workouts"
+          },
+          "tokenUrl": "https://api.lifterclub.com/oauth/token",
+          "pkceRequired": true
+        }
+      }
+    }
+  },
+  "capabilities": {
+    "extensions": [
+      {
+        "description": "Open Workout A2A profile v0: which skills are the core every compatible agent offers.",
+        "params": {
+          "core_skills": [
+            "log-workout",
+            "exercise-lookup",
+            "get-workouts",
+            "personal-records",
+            "exercise-progress"
+          ],
+          "extension_skills": [
+            "parse-routine"
+          ],
+          "version": "v0"
+        },
+        "uri": "https://openworkout.dev/a2a/v0"
+      }
+    ],
+    "pushNotifications": false,
+    "streaming": true
+  },
+  "supportedInterfaces": [
+    {
+      "url": "https://mcp.lifterclub.com/a2a/workouts",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    },
+    {
+      "url": "https://mcp.lifterclub.com/a2a/workouts",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "0.3"
+    }
+  ],
+  "securityRequirements": [
+    {
+      "schemes": {
+        "oauth": {
+          "list": [
+            "workouts:read"
+          ]
+        }
+      }
+    },
+    {
+      "schemes": {
+        "oauth": {
+          "list": [
+            "workouts:write"
+          ]
+        }
+      }
+    }
+  ],
+  "url": "https://mcp.lifterclub.com/a2a/workouts",
+  "protocolVersion": "0.3",
+  "preferredTransport": "JSONRPC",
+  "security": [
+    {
+      "oauth": [
+        "workouts:read"
+      ]
+    },
+    {
+      "oauth": [
+        "workouts:write"
+      ]
+    }
+  ]
+}

@@ -59,21 +59,38 @@
       }
     },
     "rule": {
-      "description": "How the row's next weight is suggested; absent means the server's default for the row's shape. linear adds the increment when every set reaches reps_min; double works up the rep range, then adds it. off makes no suggestion.",
+      "description": "How the row's next weight is suggested; absent means the server's default for the row's shape. A session counts only when every planned set reached its reps at the session's heaviest working weight; a lighter set is a short session, as a missed rep is. linear adds the increment after such a session (with success total_reps, when the planned sets' reps add up to at least reps instead, so a set that went further makes up for one short); double works up the rep range, then adds it; increment_table reads the row's last set as as many reps as possible and adds the increment of the highest band its reps reached. off makes no suggestion. The vocabulary is a program slot's rule (program.json).",
       "type": "object",
       "required": ["type"],
       "additionalProperties": false,
       "properties": {
-        "type": { "enum": ["linear", "double", "off"] },
-        "increment": {
-          "type": "object",
-          "required": ["value", "unit"],
-          "additionalProperties": false,
-          "properties": {
-            "value": { "type": "number", "exclusiveMinimum": 0 },
-            "unit": { "enum": ["kg", "lb"] }
+        "type": { "enum": ["linear", "double", "increment_table", "off"] },
+        "increment": { "$ref": "#/$defs/increment", "description": "linear and double only." },
+        "success": { "enum": ["all_sets", "total_reps"], "description": "linear only: all_sets (the default), or total_reps, which needs reps." },
+        "reps": { "type": "integer", "minimum": 1, "description": "With success total_reps: the planned sets' reps that make a session count." },
+        "bands": {
+          "type": "array",
+          "minItems": 1,
+          "description": "increment_table only, in rising reps_min: reps on the last set from reps_min add that band's increment.",
+          "items": {
+            "type": "object",
+            "required": ["reps_min", "increment"],
+            "additionalProperties": false,
+            "properties": {
+              "reps_min": { "type": "integer", "minimum": 0 },
+              "increment": { "$ref": "#/$defs/increment" }
+            }
           }
         }
+      }
+    },
+    "increment": {
+      "type": "object",
+      "required": ["value", "unit"],
+      "additionalProperties": false,
+      "properties": {
+        "value": { "type": "number", "exclusiveMinimum": 0 },
+        "unit": { "enum": ["kg", "lb"] }
       }
     }
   }

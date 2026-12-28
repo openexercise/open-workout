@@ -12,7 +12,7 @@ Open Food Log documents.
 npm install @openexercise/open-workout-client
 ```
 
-Three entry points:
+Five entry points:
 - `@openexercise/open-workout-client`: the Open Workout core, for any server.
   `createOpenWorkoutClient` takes the server's address.
 - `@openexercise/open-workout-client/openfoodlog`: the Open Food Log core, for any server.
@@ -22,6 +22,13 @@ Three entry points:
   the reference implementation. `createLifterclubClient` is typed from Lifterclub's full API (both
   cores plus sentence parsing, records and progress, the profile, routines, programs, imports and
   partners), and defaults to `https://api.lifterclub.com`.
+- `@openexercise/open-workout-client/enrich`: Health by Mighty's stateless B2B enrichment API
+  (`api/enrich.yaml`). `createEnrichClient` supports automatic OAuth 2.1 `client_credentials` token
+  caching (`createClientCredentialsTokenSource`) plus `enrichMealPhoto` and `enrichFoodLabel`
+  multipart helpers.
+- `@openexercise/open-workout-client/a2a`: Thin A2A 1.0 JSON-RPC client (`createA2AClient`) for
+  Health by Mighty's Enrichment, Nutrition and Workout A2A agents, including `.card()`, `.send()`,
+  `.confirmWorkout()` and `.confirmMeal()`.
 
 Published from [openexercise/open-workout](https://github.com/openexercise/open-workout/tree/main/clients/ts), where a tag `clients-ts-v<version>` releases it with npm provenance.
 

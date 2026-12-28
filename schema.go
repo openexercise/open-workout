@@ -14,3 +14,9 @@ var Schemas embed.FS
 //
 //go:embed mcp/tools.json
 var Profile []byte
+
+// A2AProfile is a2a/agent-card.json, the A2A agent profile, so a checker can compare an agent's
+// card with it without a checkout.
+//
+//go:embed a2a/agent-card.json
+var A2AProfile []byte

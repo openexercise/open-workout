@@ -27,6 +27,8 @@ const usage = `usage:
   ows conformance [--json] [--token T] <base-url>        check a server's REST API
   ows conformance mcp [--json] [--token T] [--read-token R] <mcp-url>
                                                          check a server's MCP tools
+  ows conformance a2a [--json] [--token T] [--read-token R] <agent-url>
+                                                         check an A2A workout agent
   ows vectors [--json] -- <command> [args...]            check a progression rules implementation
   ows site [outdir]                                      build the website (dist/ by default)`
 
@@ -40,9 +42,12 @@ func main() {
 	case "validate":
 		err = validate(os.Args[2:])
 	case "conformance":
-		if len(os.Args) > 2 && os.Args[2] == "mcp" {
+		switch {
+		case len(os.Args) > 2 && os.Args[2] == "mcp":
 			err = runMCPConformance(os.Args[3:])
-		} else {
+		case len(os.Args) > 2 && os.Args[2] == "a2a":
+			err = runA2AConformance(os.Args[3:])
+		default:
 			err = runConformance(os.Args[2:])
 		}
 	case "vectors":
@@ -193,6 +198,49 @@ func runMCPConformance(args []string) error {
 	ctx, cancel := context.WithTimeout(ctx, *timeout)
 	defer cancel()
 	report, err := conformance.RunMCP(ctx, conformance.MCPConfig{URL: flags.Arg(0), Token: *token, ReadOnlyToken: *readToken})
+	if err != nil {
+		return err
+	}
+	if err := printReport(report, report.Results, *asJSON, "checks"); err != nil {
+		return err
+	}
+	if !report.Passed() {
+		return errors.New("not conformant")
+	}
+	return nil
+}
+
+// runA2AConformance checks an A2A workout agent against the OWS A2A profile's core. The tokens
+// come from flags or OWS_TOKEN and OWS_READ_TOKEN.
+func runA2AConformance(args []string) error {
+	flags := flag.NewFlagSet("conformance a2a", flag.ContinueOnError)
+	token := flags.String("token", "", "OAuth token with workouts:read and workouts:write (default $OWS_TOKEN)")
+	readToken := flags.String("read-token", "", "a workouts:read token for the same person (default $OWS_READ_TOKEN); without one, read-only access isn't checked and the agent can't pass")
+	asJSON := flags.Bool("json", false, "print the report as JSON")
+	timeout := flags.Duration("timeout", 2*time.Minute, "give up after this long")
+	flags.Usage = func() {
+		fmt.Fprintln(flags.Output(), "usage: ows conformance a2a [--json] [--token T] [--read-token R] <agent-url>\n\n"+
+			"Checks an A2A workout agent against the Open Workout A2A profile. A2A has no delete, so use a test account.")
+		flags.PrintDefaults()
+	}
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if flags.NArg() != 1 {
+		flags.Usage()
+		return errors.New("want one A2A agent URL, such as https://mcp.lifterclub.com/a2a/workouts")
+	}
+	if *token == "" {
+		*token = os.Getenv("OWS_TOKEN")
+	}
+	if *readToken == "" {
+		*readToken = os.Getenv("OWS_READ_TOKEN")
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	ctx, cancel := context.WithTimeout(ctx, *timeout)
+	defer cancel()
+	report, err := conformance.RunA2A(ctx, conformance.A2AConfig{URL: flags.Arg(0), Token: *token, ReadOnlyToken: *readToken})
 	if err != nil {
 		return err
 	}

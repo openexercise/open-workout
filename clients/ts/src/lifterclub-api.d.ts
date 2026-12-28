@@ -2487,14 +2487,28 @@ export interface components {
             notes?: string;
             progression?: components["schemas"]["RoutineRule"];
         };
-        /** @description How a routine row's next weight is suggested; leave it out for the default for the row's shape. linear adds the increment when every set reaches reps_min; double works up the rep range, then adds it. Both need sets and reps_min, double a range. off makes no suggestion. */
+        /** @description How a routine row's next weight is suggested; leave it out for the default for the row's shape. A session counts only when every planned set reached its reps at the session's heaviest weight; a lighter set is a short session, as a missed rep is. linear adds the increment after such a session, or, with success total_reps, when the planned sets' reps add up to at least reps. double works up the rep range, then adds it. increment_table reads the last set as as many reps as possible and adds the increment of the highest band it reached. Each needs sets and reps_min, double a range. off makes no suggestion. After 3 short sessions at one weight, the suggestion drops 10%. */
         RoutineRule: {
             /** @enum {unknown} */
-            type: "linear" | "double" | "off";
-            increment?: {
-                value: number;
-                unit: components["schemas"]["Unit"];
-            };
+            type: "linear" | "double" | "increment_table" | "off";
+            /** @description linear and double only. */
+            increment?: components["schemas"]["RoutineIncrement"];
+            /**
+             * @description linear only: all_sets (the default), or total_reps, which needs reps.
+             * @enum {unknown}
+             */
+            success?: "all_sets" | "total_reps";
+            /** @description With success total_reps: the planned sets' reps that make a session count, at most what the planned sets can reach. */
+            reps?: number;
+            /** @description increment_table only, 1 to 5 in rising reps_min. Reps on the last set from reps_min add that band's increment. */
+            bands?: {
+                reps_min: number;
+                increment: components["schemas"]["RoutineIncrement"];
+            }[];
+        };
+        RoutineIncrement: {
+            value: number;
+            unit: components["schemas"]["Unit"];
         };
         RoutineTargets: {
             label: string;
@@ -2506,6 +2520,8 @@ export interface components {
                 explanation: string;
                 /** @description Always false for a routine. */
                 needs_start: boolean;
+                /** @description The row's sets as groups, when its rule reads one of them apart, as increment_table reads the last set for as many reps as possible (amrap). */
+                sets?: components["schemas"]["setGroup"][];
                 rule?: components["schemas"]["RoutineRule"];
                 /** @description The rule is the default for the row's shape. */
                 is_default: boolean;
@@ -4937,15 +4953,29 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** @description How the row's next weight is suggested; absent means the server's default for the row's shape. linear adds the increment when every set reaches reps_min; double works up the rep range, then adds it. off makes no suggestion. */
+        increment: {
+            value: number;
+            /** @enum {unknown} */
+            unit: "kg" | "lb";
+        };
+        /** @description How the row's next weight is suggested; absent means the server's default for the row's shape. A session counts only when every planned set reached its reps at the session's heaviest working weight; a lighter set is a short session, as a missed rep is. linear adds the increment after such a session (with success total_reps, when the planned sets' reps add up to at least reps instead, so a set that went further makes up for one short); double works up the rep range, then adds it; increment_table reads the row's last set as as many reps as possible and adds the increment of the highest band its reps reached. off makes no suggestion. The vocabulary is a program slot's rule (program.json). */
         rule: {
             /** @enum {unknown} */
-            type: "linear" | "double" | "off";
-            increment?: {
-                value: number;
-                /** @enum {unknown} */
-                unit: "kg" | "lb";
-            };
+            type: "linear" | "double" | "increment_table" | "off";
+            /** @description linear and double only. */
+            increment?: components["schemas"]["increment"];
+            /**
+             * @description linear only: all_sets (the default), or total_reps, which needs reps.
+             * @enum {unknown}
+             */
+            success?: "all_sets" | "total_reps";
+            /** @description With success total_reps: the planned sets' reps that make a session count. */
+            reps?: number;
+            /** @description increment_table only, in rising reps_min: reps on the last set from reps_min add that band's increment. */
+            bands?: {
+                reps_min: number;
+                increment: components["schemas"]["increment"];
+            }[];
         };
         /** @description One exercise in the routine and its targets, in order. Every target is optional: a plan may name only the exercise. */
         row: {
