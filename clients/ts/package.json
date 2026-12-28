@@ -1,6 +1,6 @@
 {
   "name": "@openexercise/open-workout-client",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "A thin TypeScript client for any Open Workout or Open Food Log server, generated from their API cores, with Lifterclub's full API as a subpath.",
   "license": "Apache-2.0",
   "repository": {
@@ -35,6 +35,14 @@
     "./lifterclub": {
       "types": "./dist/lifterclub.d.ts",
       "import": "./dist/lifterclub.js"
+    },
+    "./enrich": {
+      "types": "./dist/enrich.d.ts",
+      "import": "./dist/enrich.js"
+    },
+    "./a2a": {
+      "types": "./dist/a2a.d.ts",
+      "import": "./dist/a2a.js"
     }
   },
   "files": [
@@ -44,10 +52,10 @@
   ],
   "scripts": {
     "gen": "node scripts/gen.mjs",
-    "check": "node scripts/gen.mjs && git diff --exit-code -- src/core.d.ts src/ofl-core.d.ts src/lifterclub-api.d.ts",
+    "check": "node scripts/gen.mjs && git diff --exit-code -- src/core.d.ts src/ofl-core.d.ts src/lifterclub-api.d.ts src/enrich-api.d.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build": "tsc -p tsconfig.build.json && cp src/core.d.ts src/ofl-core.d.ts src/lifterclub-api.d.ts dist/",
+    "build": "tsc -p tsconfig.build.json && cp src/core.d.ts src/ofl-core.d.ts src/lifterclub-api.d.ts src/enrich-api.d.ts dist/",
     "prepack": "npm run build"
   },
   "dependencies": {

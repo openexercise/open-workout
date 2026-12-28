@@ -65,3 +65,4 @@ async function generate(specURL, file, what) {
 await generate(find('CORE_SPEC', 'ows-core.yaml', 'core.yaml'), 'core.d.ts', 'the Open Workout API core')
 await generate(find('OFL_CORE_SPEC', 'ofl-core.yaml', 'ofl-core.yaml'), 'ofl-core.d.ts', 'the Open Food Log API core')
 await generate(find('SPEC', 'v1.yaml', 'v1.yaml'), 'lifterclub-api.d.ts', "Lifterclub's API document")
+await generate(find('ENRICH_SPEC', 'enrich.yaml', 'enrich.yaml'), 'enrich-api.d.ts', 'the Health by Mighty enrichment API')

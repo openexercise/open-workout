@@ -15,6 +15,8 @@ An open format for a workout log, and the set of MCP tools an assistant uses to 
 | `schema/CHANGELOG.md` | What changed in v0 |
 | `mcp/tools.json` | The OWS MCP tool profile: the tools, their input schemas and annotations, generated from the reference server |
 | `mcp/README.md` | What a server offering those tools keeps to |
+| `a2a/agent-card.json` | The OWS A2A agent profile: the reference workout agent's card (`https://openworkout.dev/a2a/v0`), core skills and OAuth scopes |
+| `a2a/README.md` | What a compatible A2A workout agent serves |
 | `mcp/template` | A template server to copy: Go, the official MCP SDK, an in-memory store, serving the MCP profile's core tools and the API core. Its own module |
 | `partner-app` | An example app on the TypeScript client: OAuth with PKCE, logging, the change feed and signed webhooks, tested against the template server |
 | `quickstarts` | TypeScript, Go, an assistant over MCP, and matching exercise names, each runnable against the template server or Lifterclub's sandbox |
@@ -24,7 +26,7 @@ An open format for a workout log, and the set of MCP tools an assistant uses to 
 | `api/v1.yaml` | Lifterclub's whole API, the reference implementation: the core plus its own extensions |
 | `clients/go` | A thin Go client, package `openworkout`, standard library only: the module `github.com/openexercise/open-workout/clients/go` |
 | `clients/ts` | A thin TypeScript client, `@openexercise/open-workout-client`: the core at its root, Lifterclub's API at `/lifterclub` |
-| `cmd/ows` | `ows validate`, which checks documents against the schemas; `ows conformance` and `ows conformance mcp`, which check a server's REST API and MCP tools; `ows vectors`, which checks a progression rules implementation; and `ows site`, which builds the website |
+| `cmd/ows` | `ows validate`, which checks documents against the schemas; `ows conformance`, `ows conformance mcp` and `ows conformance a2a`, which check a server's REST API, MCP tools and A2A workout agent; `ows vectors`, which checks a progression rules implementation; and `ows site`, which builds the website |
 | `conformance` | The conformance scripts, the vectors runner and webhook signing as a Go package, for a server's own tests |
 
 Until v1 these files are published here from [Lifterclub](https://lifterclub.com), the reference implementation, and the schema is validated against real output there. Issues and proposals belong here.
